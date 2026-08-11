@@ -1,0 +1,120 @@
+/* src/styles.css */
+@import url('https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap');
+
+:root{
+  --primary: #102647;
+  --accent: #de001f;
+  --bg: #ffffff;
+  --muted: #6b7280;
+}
+
+html, body, #app {
+  height: 100%;
+  margin: 0;
+  font-family: "Roboto", sans-serif;
+  background: var(--bg);
+  color: var(--primary);
+}
+
+/* Drawer: texto e item ativo */
+.v-navigation-drawer {
+  background-color: #ffffff;
+  color: var(--primary);
+}
+.v-navigation-drawer .v-list-item--active,
+.v-navigation-drawer .v-list-item:hover {
+  background-color: rgba(16,38,71,0.06);
+}
+
+/* Botões primários: garantir para v-btn[color="primary"] e classes comuns */
+.v-btn[color="primary"],
+.v-btn.primary,
+.theme--light .v-btn.v-btn--contained.v-btn--is-elevated {
+  background-color: var(--accent) !important;
+  color: #fff !important;
+  border-radius: 6px;
+  box-shadow: none;
+}
+
+/* Hover e foco para botões */
+.v-btn[color="primary"]:hover,
+.v-btn.primary:hover {
+  filter: brightness(0.95);
+}
+.v-btn:focus-visible {
+  outline: 3px solid rgba(222,0,31,0.18);
+  outline-offset: 2px;
+}
+
+/* Ícones e links apenas no topbar */
+.v-application .v-app-bar .v-icon,
+.v-application .v-app-bar a {
+  color: #fff;
+}
+
+/* Cards e superfícies */
+.v-card {
+  background: #fff;
+  color: var(--primary);
+  border-radius: 8px;
+}
+
+/* Inputs: borda e foco */
+.v-text-field input {
+  color: var(--primary);
+}
+.v-text-field .v-field__outline {
+  border-color: var(--border, #e5e4e7);
+}
+.v-text-field input:focus {
+  outline: none;
+}
+
+/* Tamanho mínimo de toque em mobile */
+@media (max-width: 600px) {
+  .v-btn { min-width: 44px; min-height: 44px; }
+  .v-application .v-app-bar { padding-left: 8px; padding-right: 8px; }
+  .v-card { margin: 8px; }
+}
+
+/* Acessibilidade: contraste do accent em texto branco */
+.button-accent-contrast {
+  background: var(--accent);
+  color: #fff;
+}
+
+/* Forçar contraste mínimo em CTAs pequenos */
+.button-accent-contrast, .v-btn[color="primary"] {
+  background: var(--accent);
+  color: #ffffff;
+}
+
+/* Se tiver texto pequeno sobre accent, aumentar peso ou usar outline */
+.small-on-accent {
+  color: #fff;
+  font-weight: 600;
+  text-shadow: 0 1px 0 rgba(0,0,0,0.06);
+}
+
+/* Se precisar de alternativa quando contraste falhar: borda */
+.low-contrast-fallback {
+  background: var(--accent);
+  color: #fff;
+  box-shadow: 0 0 0 2px rgba(0,0,0,0.06) inset;
+}
+
+/* foco acessível e consistente */
+:focus {
+  outline: none;
+}
+:focus-visible {
+  outline: 3px solid rgba(16,38,71,0.18);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+/* foco específico para botões e inputs */
+.v-btn:focus-visible, .v-text-field:focus-within {
+  box-shadow: 0 0 0 4px rgba(16,38,71,0.06);
+}
+
