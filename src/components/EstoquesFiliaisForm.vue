@@ -230,7 +230,7 @@
       <v-card-title class="table-title">Estoque por filial</v-card-title>
       <v-card-text>
         <v-row>
-          <v-col cols="12" md="6">
+          <v-col cols="12" md="4">
             <v-select
               v-model="filters.filialId"
               @update:model-value="onFilterFilialChanged"
@@ -248,7 +248,7 @@
             />
           </v-col>
 
-          <v-col cols="12" md="6">
+          <v-col cols="12" md="4">
             <v-select
               v-model="filters.insumoId"
               @update:model-value="onFilterInsumoChanged"
@@ -258,6 +258,23 @@
               item-value="value"
               label="Filtrar por insumo"
               no-data-text="Nenhum insumo encontrado"
+              density="comfortable"
+              variant="outlined"
+              hide-details
+              clearable
+            />
+          </v-col>
+
+          <v-col cols="12" md="4">
+            <v-select
+              v-model="filters.estoqueStatusId"
+              @update:model-value="onFilterStatusChanged"
+              :items="estoqueStatusOptions"
+              :loading="loadingStatus"
+              item-title="title"
+              item-value="value"
+              label="Filtrar por status"
+              no-data-text="Nenhum status encontrado"
               density="comfortable"
               variant="outlined"
               hide-details
@@ -281,12 +298,13 @@
                 <th @click="setSort('id')" class="sortable-col" role="button">Id {{ sortIndicator('id') }}</th>
                 <th @click="setSort('tenantId')" class="sortable-col" role="button">Tenant {{ sortIndicator('tenantId') }}</th>
                 <th @click="setSort('codigo')" class="sortable-col" role="button">Codigo {{ sortIndicator('codigo') }}</th>
-                <th @click="setSort('insumoId')" class="sortable-col" role="button">Insumo {{ sortIndicator('insumoId') }}</th>
+                <th @click="setSort('insumoId')" class="sortable-col insumo-col" role="button">Insumo {{ sortIndicator('insumoId') }}</th>
                 <th @click="setSort('quantidadeAtual')" class="sortable-col" role="button">Qtd atual {{ sortIndicator('quantidadeAtual') }}</th>
                 <th @click="setSort('custoTotal')" class="sortable-col" role="button">Custo total {{ sortIndicator('custoTotal') }}</th>
                 <th @click="setSort('custoMedio')" class="sortable-col" role="button">Custo medio {{ sortIndicator('custoMedio') }}</th>
                 <th @click="setSort('estoqueMinimo')" class="sortable-col" role="button">Estoque min {{ sortIndicator('estoqueMinimo') }}</th>
                 <th @click="setSort('estoqueIdeal')" class="sortable-col" role="button">Estoque ideal {{ sortIndicator('estoqueIdeal') }}</th>
+                <th @click="setSort('estoqueStatusId')" class="sortable-col" role="button">Status {{ sortIndicator('estoqueStatusId') }}</th>
                 <th @click="setSort('isActive')" class="sortable-col" role="button">Ativo {{ sortIndicator('isActive') }}</th>
                 <th @click="setSort('createdAt')" class="sortable-col" role="button">Criado em {{ sortIndicator('createdAt') }}</th>
                 <th>Acoes</th>
@@ -297,12 +315,17 @@
                 <td>{{ item.id }}</td>
                 <td>{{ item.tenantId }}</td>
                 <td>{{ item.codigo }}</td>
-                <td>{{ getInsumoDescricao(item.insumoId) }}</td>
+                <td class="insumo-col">{{ getInsumoDescricao(item.insumoId) }}</td>
                 <td>{{ formatNumber(item.quantidadeAtual) }}</td>
                 <td>{{ formatCurrency(item.custoTotal) }}</td>
                 <td>{{ formatCurrency(item.custoMedio) }}</td>
                 <td>{{ formatNumber(item.estoqueMinimo) }}</td>
                 <td>{{ formatNumber(item.estoqueIdeal) }}</td>
+                <td>
+                  <v-chip size="small" :color="getEstoqueStatusColor(item.estoqueStatusId)" variant="tonal">
+                    {{ getEstoqueStatusLabel(item.estoqueStatusId) }}
+                  </v-chip>
+                </td>
                 <td>
                   <v-chip size="small" :color="item.isActive ? 'success' : 'warning'" variant="tonal">
                     {{ item.isActive ? 'Ativo' : 'Inativo' }}
@@ -336,7 +359,7 @@
               </tr>
 
               <tr v-if="!filteredAndSortedItems.length">
-                <td colspan="12" class="empty-cell">Nenhum item encontrado com os filtros atuais.</td>
+                <td colspan="13" class="empty-cell">Nenhum item encontrado com os filtros atuais.</td>
               </tr>
             </tbody>
           </v-table>
@@ -358,6 +381,7 @@
                   <div class="mobile-line"><strong>Custo medio:</strong> {{ formatCurrency(item.custoMedio) }}</div>
                   <div class="mobile-line"><strong>Estoque min:</strong> {{ formatNumber(item.estoqueMinimo) }}</div>
                   <div class="mobile-line"><strong>Estoque ideal:</strong> {{ formatNumber(item.estoqueIdeal) }}</div>
+                  <div class="mobile-line"><strong>Status estoque:</strong> {{ getEstoqueStatusLabel(item.estoqueStatusId) }}</div>
                   <div class="mobile-line"><strong>Status:</strong> {{ item.isActive ? 'Ativo' : 'Inativo' }}</div>
                   <div class="mobile-line"><strong>Criado em:</strong> {{ formatDate(item.createdAt) }}</div>
                   <div class="action-buttons mt-2">
@@ -482,6 +506,7 @@ export default {
     const loadingFiliais = ref(false)
     const loadingFornecedores = ref(false)
     const loadingInsumos = ref(false)
+    const loadingStatus = ref(false)
     const isFormDialogOpen = ref(false)
     const isDeleteDialogOpen = ref(false)
     const pendingDeleteId = ref(null)
@@ -516,10 +541,12 @@ export default {
     const fornecedores = ref([])
     const insumos = ref([])
     const insumoFornecedorLinks = ref([])
+    const estoqueStatus = ref([])
 
     const filters = ref({
       filialId: null,
-      insumoId: null
+      insumoId: null,
+      estoqueStatusId: null
     })
     const sortBy = ref('createdAt')
     const sortDirection = ref('desc')
@@ -549,6 +576,15 @@ export default {
 
     const filialOptions = computed(() => filiais.value)
     const fornecedorOptions = computed(() => fornecedores.value.filter((item) => item.isActive))
+    const estoqueStatusOptions = computed(() => {
+      if (estoqueStatus.value.length) return estoqueStatus.value
+
+      return [
+        { value: 1, title: 'Ideal' },
+        { value: 2, title: 'Atencao' },
+        { value: 3, title: 'Critico' }
+      ]
+    })
     const formFornecedorOptions = computed(() => {
       if (!isEditing.value) return fornecedorOptions.value
 
@@ -814,6 +850,7 @@ export default {
         codigo: Number(item?.codigo ?? item?.Codigo ?? 0),
         filialId: Number(item?.filialId ?? item?.FilialId ?? 0),
         insumoId: Number(item?.insumoId ?? item?.InsumoId ?? 0),
+        estoqueStatusId: Number(item?.estoqueStatusId ?? item?.EstoqueStatusId ?? 0),
         quantidadeAtual: toDecimal(item?.quantidadeAtual ?? item?.QuantidadeAtual ?? 0),
         custoMedio: toDecimal(item?.custoMedio ?? item?.CustoMedio ?? item?.custoTotalizado ?? item?.CustoTotalizado ?? 0),
         custoTotal: toDecimal(item?.custoTotal ?? item?.CustoTotal ?? item?.valorTotal ?? item?.ValorTotal ?? item?.custoTotalizado ?? item?.CustoTotalizado ?? 0),
@@ -827,6 +864,25 @@ export default {
         deletedBy: toNullableInt(item?.deletedBy ?? item?.DeletedBy),
         isActive: toBoolean(item?.isActive ?? item?.IsActive ?? true),
         deleted: toBoolean(item?.deleted ?? item?.Deleted ?? false)
+      }
+    }
+
+    function normalizeEstoqueStatus(item) {
+      const value = Number(item?.id ?? item?.Id ?? item?.estoqueStatusId ?? item?.EstoqueStatusId ?? item?.codigo ?? item?.Codigo ?? 0)
+
+      if (!value) return null
+
+      const fallbackTitle = value === 1
+        ? 'Ideal'
+        : value === 2
+          ? 'Atencao'
+          : value === 3
+            ? 'Critico'
+            : `Status ${value}`
+
+      return {
+        value,
+        title: fallbackTitle
       }
     }
 
@@ -977,6 +1033,48 @@ export default {
       } finally {
         loadingFornecedores.value = false
       }
+    }
+
+    async function fetchEstoqueStatus() {
+      const tenant = sessionTenantId.value
+
+      if (!tenant) {
+        estoqueStatus.value = []
+        return
+      }
+
+      loadingStatus.value = true
+      try {
+        const result = await requestApi(
+          () => api.get(`/api/estoquesfiliais/tenant/${tenant}/status`),
+          { errorMessage: 'Nao foi possivel carregar os status de estoque.', errorColor: 'warning' }
+        )
+        if (!result.ok) {
+          estoqueStatus.value = []
+          return
+        }
+
+        const source = extractItemsFromResponse(result.data, ['estoqueStatus', 'EstoqueStatus', 'status', 'Status'])
+        estoqueStatus.value = source
+          .map(normalizeEstoqueStatus)
+          .filter((item) => item && item.value > 0)
+      } finally {
+        loadingStatus.value = false
+      }
+    }
+
+    function computeEstoqueStatusId(quantidadeAtualValue, estoqueMinimoValue, estoqueIdealValue) {
+      const quantidade = toDecimal(quantidadeAtualValue)
+      const minimo = toDecimal(estoqueMinimoValue)
+      const ideal = toDecimal(estoqueIdealValue)
+
+      if (quantidade > ideal) return 1
+      if (quantidade < ideal && quantidade > minimo) return 2
+      if (quantidade < minimo) return 3
+
+      if (quantidade === ideal) return 1
+      if (quantidade === minimo) return 2
+      return 2
     }
 
     async function fetchInsumos() {
@@ -1133,6 +1231,11 @@ export default {
       const quantidadeAtualSanitizada = Number(toDecimal(quantidadeAtual.value).toFixed(2))
       const estoqueMinimoSanitizado = Number(toDecimal(estoqueMinimo.value).toFixed(2))
       const estoqueIdealSanitizado = Number(toDecimal(estoqueIdeal.value).toFixed(2))
+      const estoqueStatusIdSanitizado = computeEstoqueStatusId(
+        quantidadeAtualSanitizada,
+        estoqueMinimoSanitizado,
+        estoqueIdealSanitizado
+      )
 
       const endpointId = Number(editingId.value || 0)
       const existingItem = editingId.value
@@ -1176,6 +1279,7 @@ export default {
             FilialId: filialIdSanitizado,
             InsumoId: insumoIdSanitizado,
             QuantidadeAtual: quantidadeAtualSanitizada,
+            EstoqueStatusId: estoqueStatusIdSanitizado,
             CustoMedio: custoMedioSanitizado,
             EstoqueMinimo: estoqueMinimoSanitizado,
             EstoqueIdeal: estoqueIdealSanitizado,
@@ -1195,6 +1299,7 @@ export default {
             FilialId: filialIdSanitizado,
             InsumoId: insumoIdSanitizado,
             QuantidadeAtual: quantidadeAtualSanitizada,
+            EstoqueStatusId: estoqueStatusIdSanitizado,
             CustoMedio: custoMedioSanitizado,
             EstoqueMinimo: estoqueMinimoSanitizado,
             EstoqueIdeal: estoqueIdealSanitizado,
@@ -1286,6 +1391,11 @@ export default {
       if (insumoSanitizado && !insumoFornecedorLinks.value.length) {
         await preloadInsumoFornecedorLinks()
       }
+    }
+
+    function onFilterStatusChanged(value) {
+      const statusSanitizado = toIntId(value)
+      filters.value.estoqueStatusId = statusSanitizado || null
     }
 
     async function onFormFornecedorChanged(value) {
@@ -1465,12 +1575,15 @@ export default {
 
     const filteredAndSortedItems = computed(() => {
       const insumoFilter = toIntId(filters.value.insumoId)
+      const statusFilter = toIntId(filters.value.estoqueStatusId)
 
       const filtered = items.value.filter((item) => {
         const itemInsumo = Number(item.insumoId || 0)
         const insumoOk = !insumoFilter || itemInsumo === insumoFilter
+        const itemStatus = Number(item.estoqueStatusId || 0)
+        const statusOk = !statusFilter || itemStatus === statusFilter
 
-        return insumoOk
+        return insumoOk && statusOk
       })
 
       return [...filtered].sort((a, b) => {
@@ -1485,7 +1598,7 @@ export default {
           return (Number(a.isActive) - Number(b.isActive)) * dir
         }
 
-        if (['id', 'tenantId', 'codigo', 'filialId', 'insumoId', 'quantidadeAtual', 'custoTotal', 'custoMedio', 'estoqueMinimo', 'estoqueIdeal'].includes(key)) {
+        if (['id', 'tenantId', 'codigo', 'filialId', 'insumoId', 'estoqueStatusId', 'quantidadeAtual', 'custoTotal', 'custoMedio', 'estoqueMinimo', 'estoqueIdeal'].includes(key)) {
           return (Number(a[key] || 0) - Number(b[key] || 0)) * dir
         }
 
@@ -1527,6 +1640,24 @@ export default {
       })
     }
 
+    function getEstoqueStatusLabel(statusId) {
+      const key = Number(statusId || 0)
+      if (key === 1) return 'Ideal'
+      if (key === 2) return 'Atencao'
+      if (key === 3) return 'Critico'
+
+      const fromApi = estoqueStatusOptions.value.find((item) => Number(item.value) === key)
+      return fromApi?.title || '-'
+    }
+
+    function getEstoqueStatusColor(statusId) {
+      const key = Number(statusId || 0)
+      if (key === 1) return 'success'
+      if (key === 2) return 'warning'
+      if (key === 3) return 'error'
+      return 'default'
+    }
+
     function resolveDefaultFilialId() {
       const fromUser = loggedUserFilialId.value
       if (fromUser && filialOptions.value.some((item) => Number(item.value) === fromUser)) return fromUser
@@ -1545,6 +1676,7 @@ export default {
       await fetchFiliais()
       await fetchFornecedores()
       await fetchInsumos()
+      await fetchEstoqueStatus()
       await preloadInsumoFornecedorLinks()
 
       const defaultFilialId = canViewOtherFiliais.value
@@ -1567,6 +1699,7 @@ export default {
       loadingFiliais,
       loadingFornecedores,
       loadingInsumos,
+      loadingStatus,
       canViewOtherFiliais,
       isDeleteDialogOpen,
       snackbar,
@@ -1587,6 +1720,7 @@ export default {
       filters,
       filialOptions,
       fornecedorOptions,
+      estoqueStatusOptions,
       formFornecedorOptions,
       insumoOptions,
       allInsumoOptions,
@@ -1603,6 +1737,7 @@ export default {
       custoMedioHelperText,
       onFilterFilialChanged,
       onFilterInsumoChanged,
+      onFilterStatusChanged,
       onFormFornecedorChanged,
       onFormInsumoChanged,
       onQuantidadeAtualInput,
@@ -1642,7 +1777,9 @@ export default {
       sortIndicator,
       formatDate,
       formatCurrency,
-      formatNumber
+      formatNumber,
+      getEstoqueStatusLabel,
+      getEstoqueStatusColor
     }
   }
 }
@@ -1719,6 +1856,11 @@ export default {
 .sortable-col {
   user-select: none;
   cursor: pointer;
+  white-space: nowrap;
+}
+
+.insumo-col {
+  min-width: 260px;
   white-space: nowrap;
 }
 
