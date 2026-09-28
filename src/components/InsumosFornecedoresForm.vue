@@ -71,7 +71,7 @@
                 />
               </v-col>
 
-              <v-col cols="12" md="8">
+              <v-col cols="12" md="6">
                 <v-select
                   v-model="insumoId"
                   @update:model-value="onFormInsumoChanged"
@@ -88,7 +88,17 @@
                 />
               </v-col>
 
-              <v-col cols="12" md="4">
+              <v-col cols="12" md="3">
+                <v-text-field
+                  :model-value="selectedInsumoUnidade"
+                  label="Unidade de medida"
+                  density="comfortable"
+                  variant="outlined"
+                  readonly
+                />
+              </v-col>
+
+              <v-col cols="12" md="3">
                 <v-text-field
                   v-model="custo"
                   @update:model-value="onCustoInput"
@@ -212,6 +222,7 @@
                 <th @click="setSort('codigo')" class="sortable-col" role="button">Codigo {{ sortIndicator('codigo') }}</th>
                 <th @click="setSort('fornecedorId')" class="sortable-col" role="button">Fornecedor {{ sortIndicator('fornecedorId') }}</th>
                 <th @click="setSort('insumoId')" class="sortable-col" role="button">Insumo {{ sortIndicator('insumoId') }}</th>
+                <th @click="setSort('unidadeMedida')" class="sortable-col" role="button">Unidade {{ sortIndicator('unidadeMedida') }}</th>
                 <th @click="setSort('custo')" class="sortable-col" role="button">Custo {{ sortIndicator('custo') }}</th>
                 <th @click="setSort('isActive')" class="sortable-col" role="button">Ativo {{ sortIndicator('isActive') }}</th>
                 <th @click="setSort('createdAt')" class="sortable-col" role="button">Criado em {{ sortIndicator('createdAt') }}</th>
@@ -225,6 +236,7 @@
                 <td>{{ item.codigo }}</td>
                 <td>{{ getFornecedorDescricao(item.fornecedorId) }}</td>
                 <td>{{ getInsumoDescricao(item.insumoId) }}</td>
+                <td>{{ getInsumoUnidadeDescricao(item.insumoId) }}</td>
                 <td>{{ formatCurrency(item.custo) }}</td>
                 <td>
                   <v-chip size="small" :color="item.isActive ? 'success' : 'warning'" variant="tonal">
@@ -259,7 +271,7 @@
               </tr>
 
               <tr v-if="!filteredAndSortedItems.length">
-                <td colspan="9" class="empty-cell">Nenhum item encontrado com os filtros atuais.</td>
+                <td colspan="10" class="empty-cell">Nenhum item encontrado com os filtros atuais.</td>
               </tr>
             </tbody>
           </v-table>
@@ -277,6 +289,7 @@
                   <div class="mobile-line"><strong>Codigo:</strong> {{ item.codigo }}</div>
                   <div class="mobile-line"><strong>Fornecedor:</strong> {{ getFornecedorDescricao(item.fornecedorId) }}</div>
                   <div class="mobile-line"><strong>Insumo:</strong> {{ getInsumoDescricao(item.insumoId) }}</div>
+                  <div class="mobile-line"><strong>Unidade:</strong> {{ getInsumoUnidadeDescricao(item.insumoId) }}</div>
                   <div class="mobile-line"><strong>Custo:</strong> {{ formatCurrency(item.custo) }}</div>
                   <div class="mobile-line"><strong>Status:</strong> {{ item.isActive ? 'Ativo' : 'Inativo' }}</div>
                   <div class="mobile-line"><strong>Criado em:</strong> {{ formatDate(item.createdAt) }}</div>
@@ -430,6 +443,7 @@ export default {
     const items = ref([])
     const fornecedores = ref([])
     const insumos = ref([])
+    const unidadesMedida = ref([])
 
     const filters = ref({
       fornecedorId: null,
@@ -454,6 +468,8 @@ export default {
 
     const fornecedorMap = computed(() => new Map(fornecedores.value.map((item) => [Number(item.value), item.title])))
     const insumoMap = computed(() => new Map(insumos.value.map((item) => [Number(item.value), item.title])))
+    const unidadeMap = computed(() => new Map(unidadesMedida.value.map((item) => [Number(item.value), item.title])))
+    const selectedInsumoUnidade = computed(() => getInsumoUnidadeDescricao(insumoId.value))
 
     const codigoRules = [
       (v) => !clean(v) || Number(v) > 0 || 'Codigo deve ser maior que zero'
@@ -502,11 +518,24 @@ export default {
       const codigoValue = Number(item?.codigo ?? item?.Codigo ?? 0)
       const nome = clean(item?.nome ?? item?.Nome ?? '')
       const isActive = toBoolean(item?.isActive ?? item?.IsActive ?? true)
+      const unidadeMedidaId = Number(item?.unidadeMedidaId ?? item?.UnidadeMedidaId ?? 0)
 
       return {
         value,
+        unidadeMedidaId,
         isActive,
         title: `${nome || 'Insumo'}${codigoValue ? ` (Codigo ${codigoValue})` : ''}`
+      }
+    }
+
+    function normalizeUnidade(item) {
+      const value = Number(item?.id ?? item?.Id ?? item?.unidadeMedidaId ?? item?.UnidadeMedidaId ?? item?.codigo ?? item?.Codigo ?? 0)
+      const un = clean(item?.unMedida ?? item?.UnMedida ?? '')
+      const desc = clean(item?.descricao ?? item?.Descricao ?? '')
+
+      return {
+        value,
+        title: `${un || 'Unidade'}${desc ? ` - ${desc}` : ''}`
       }
     }
 
@@ -539,6 +568,22 @@ export default {
       const key = Number(value || 0)
       if (!key) return '-'
       return insumoMap.value.get(key) || `Insumo ${key}`
+    }
+
+    function getUnidadeDescricao(value) {
+      const key = Number(value || 0)
+      if (!key) return '-'
+      return unidadeMap.value.get(key) || `Unidade ${key}`
+    }
+
+    function getInsumoUnidadeDescricao(value) {
+      const key = Number(value || 0)
+      if (!key) return '-'
+
+      const insumo = insumos.value.find((item) => Number(item.value) === key)
+      if (!insumo) return '-'
+
+      return getUnidadeDescricao(insumo.unidadeMedidaId)
     }
 
     async function fetchFornecedores() {
@@ -614,6 +659,44 @@ export default {
           .filter((item) => item.value > 0)
       } finally {
         loadingInsumos.value = false
+      }
+    }
+
+    async function fetchUnidadesMedida() {
+      const tenant = sessionTenantId.value
+
+      if (!tenant) {
+        unidadesMedida.value = []
+        return
+      }
+
+      try {
+        const result = await requestApi(
+          () => api.get(`/api/unidadesmedidas/tenant/${tenant}`),
+          { errorMessage: 'Nao foi possivel carregar as unidades de medida.', errorColor: 'warning' }
+        )
+        if (!result.ok) {
+          unidadesMedida.value = []
+          return
+        }
+
+        const responseData = result.data
+        const source = Array.isArray(responseData)
+          ? responseData
+          : Array.isArray(responseData?.items)
+            ? responseData.items
+            : Array.isArray(responseData?.unidadesMedidas)
+              ? responseData.unidadesMedidas
+              : Array.isArray(responseData?.UnidadesMedidas)
+                ? responseData.UnidadesMedidas
+                : []
+
+        unidadesMedida.value = source
+          .map(normalizeUnidade)
+          .filter((item) => item.value > 0)
+      } catch (error) {
+        console.error(error)
+        unidadesMedida.value = []
       }
     }
 
@@ -951,6 +1034,11 @@ export default {
           return (Number(a.isActive) - Number(b.isActive)) * dir
         }
 
+        if (key === 'unidadeMedida') {
+          return getInsumoUnidadeDescricao(a.insumoId)
+            .localeCompare(getInsumoUnidadeDescricao(b.insumoId), 'pt-BR') * dir
+        }
+
         if (['id', 'tenantId', 'codigo', 'fornecedorId', 'insumoId', 'custo'].includes(key)) {
           return (Number(a[key] || 0) - Number(b[key] || 0)) * dir
         }
@@ -989,6 +1077,7 @@ export default {
     onMounted(async () => {
       clearForm()
       await fetchFornecedores()
+      await fetchUnidadesMedida()
       await fetchInsumos()
     })
 
@@ -1016,6 +1105,7 @@ export default {
       fornecedorFormOptions,
       fornecedorFilterOptions,
       insumoOptions,
+      selectedInsumoUnidade,
       filters,
       onFilterFornecedorChanged,
       onFormFornecedorChanged,
@@ -1046,6 +1136,7 @@ export default {
       deleteItem,
       getFornecedorDescricao,
       getInsumoDescricao,
+      getInsumoUnidadeDescricao,
       setSort,
       sortIndicator,
       formatDate,

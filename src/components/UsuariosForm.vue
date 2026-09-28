@@ -133,6 +133,33 @@
                 />
               </v-col>
 
+              <v-col cols="12" md="4">
+                <v-switch
+                  v-model="aprovaES"
+                  label="Aprova movimento de estoque"
+                  color="primary"
+                  inset
+                />
+              </v-col>
+
+              <v-col cols="12" md="4">
+                <v-switch
+                  v-model="aprovaOC"
+                  label="Aprova ordem de compra"
+                  color="primary"
+                  inset
+                />
+              </v-col>
+
+              <v-col cols="12" md="4">
+                <v-switch
+                  v-model="aprovaOE"
+                  label="Aprova ordem de expediente"
+                  color="primary"
+                  inset
+                />
+              </v-col>
+
               <v-col cols="12">
                 <div class="audit-row">
                   <div class="audit-line"><strong>Criado em:</strong> <span>{{ formatDate(createdAt) }}</span></div>
@@ -236,6 +263,9 @@
                 <th @click="setSort('perfilId')" class="sortable-col" role="button">Perfil {{ sortIndicator('perfilId') }}</th>
                 <th @click="setSort('filialId')" class="sortable-col" role="button">Filial {{ sortIndicator('filialId') }}</th>
                 <th @click="setSort('verOutrasFiliais')" class="sortable-col" role="button">Outras filiais {{ sortIndicator('verOutrasFiliais') }}</th>
+                <th @click="setSort('aprovaES')" class="sortable-col" role="button">Mov. estoque {{ sortIndicator('aprovaES') }}</th>
+                <th @click="setSort('aprovaOC')" class="sortable-col" role="button">Ordem compra {{ sortIndicator('aprovaOC') }}</th>
+                <th @click="setSort('aprovaOE')" class="sortable-col" role="button">Ordem expediente {{ sortIndicator('aprovaOE') }}</th>
                 <th @click="setSort('isActive')" class="sortable-col" role="button">Ativo {{ sortIndicator('isActive') }}</th>
                 <th @click="setSort('createdAt')" class="sortable-col" role="button">Criado em {{ sortIndicator('createdAt') }}</th>
                 <th>Acoes</th>
@@ -253,6 +283,21 @@
                 <td>
                   <v-chip size="small" :color="item.verOutrasFiliais ? 'info' : 'default'" variant="tonal">
                     {{ item.verOutrasFiliais ? 'Sim' : 'Nao' }}
+                  </v-chip>
+                </td>
+                <td>
+                  <v-chip size="small" :color="item.aprovaES ? 'info' : 'default'" variant="tonal">
+                    {{ item.aprovaES ? 'Sim' : 'Nao' }}
+                  </v-chip>
+                </td>
+                <td>
+                  <v-chip size="small" :color="item.aprovaOC ? 'info' : 'default'" variant="tonal">
+                    {{ item.aprovaOC ? 'Sim' : 'Nao' }}
+                  </v-chip>
+                </td>
+                <td>
+                  <v-chip size="small" :color="item.aprovaOE ? 'info' : 'default'" variant="tonal">
+                    {{ item.aprovaOE ? 'Sim' : 'Nao' }}
                   </v-chip>
                 </td>
                 <td>
@@ -288,7 +333,7 @@
               </tr>
 
               <tr v-if="!filteredAndSortedUsuarios.length">
-                <td colspan="11" class="empty-cell">Nenhum usuario encontrado com os filtros atuais.</td>
+                <td colspan="14" class="empty-cell">Nenhum usuario encontrado com os filtros atuais.</td>
               </tr>
             </tbody>
           </v-table>
@@ -309,6 +354,9 @@
                   <div class="mobile-line"><strong>Perfil:</strong> {{ getPerfilDescricao(item.perfilId) }}</div>
                   <div class="mobile-line"><strong>Filial:</strong> {{ getFilialDescricao(item.filialId) }}</div>
                   <div class="mobile-line"><strong>Outras filiais:</strong> {{ item.verOutrasFiliais ? 'Sim' : 'Nao' }}</div>
+                  <div class="mobile-line"><strong>Mov. estoque:</strong> {{ item.aprovaES ? 'Sim' : 'Nao' }}</div>
+                  <div class="mobile-line"><strong>Ordem compra:</strong> {{ item.aprovaOC ? 'Sim' : 'Nao' }}</div>
+                  <div class="mobile-line"><strong>Ordem expediente:</strong> {{ item.aprovaOE ? 'Sim' : 'Nao' }}</div>
                   <div class="mobile-line"><strong>Status:</strong> {{ item.isActive ? 'Ativo' : 'Inativo' }}</div>
                   <div class="mobile-line"><strong>Criado em:</strong> {{ formatDate(item.createdAt) }}</div>
                   <div class="action-buttons mt-2">
@@ -397,6 +445,9 @@ export default {
     const senha = ref('')
     const showPassword = ref(false)
     const verOutrasFiliais = ref(false)
+    const aprovaES = ref(false)
+    const aprovaOC = ref(false)
+    const aprovaOE = ref(false)
 
     const editingId = ref(null)
     const usuarios = ref([])
@@ -513,7 +564,10 @@ export default {
         nome: clean(item?.nome ?? item?.Nome ?? ''),
         login: clean(item?.login ?? item?.Login ?? ''),
         senha: item?.senha ?? item?.Senha ?? '',
-        verOutrasFiliais: toBoolean(item?.verOutrasFiliais ?? item?.VerOutrasFiliais ?? false)
+        verOutrasFiliais: toBoolean(item?.verOutrasFiliais ?? item?.VerOutrasFiliais ?? false),
+        aprovaES: toBoolean(item?.aprovaES ?? item?.AprovaES ?? false),
+        aprovaOC: toBoolean(item?.aprovaOC ?? item?.AprovaOC ?? false),
+        aprovaOE: toBoolean(item?.aprovaOE ?? item?.AprovaOE ?? false)
       }
     }
 
@@ -724,7 +778,10 @@ export default {
           perfilId: perfilIdSanitizado,
           nome: nomeSanitizado,
           login: loginSanitizado,
-          verOutrasFiliais: verOutrasFiliais.value
+          verOutrasFiliais: verOutrasFiliais.value,
+          aprovaES: aprovaES.value,
+          aprovaOC: aprovaOC.value,
+          aprovaOE: aprovaOE.value
         }
 
         if (senhaSanitizada) {
@@ -779,6 +836,9 @@ export default {
       senha.value = ''
       showPassword.value = false
       verOutrasFiliais.value = false
+      aprovaES.value = false
+      aprovaOC.value = false
+      aprovaOE.value = false
       editingId.value = null
       if (form.value) form.value.resetValidation()
     }
@@ -815,6 +875,9 @@ export default {
       login.value = item.login
       senha.value = ''
       verOutrasFiliais.value = item.verOutrasFiliais
+      aprovaES.value = item.aprovaES
+      aprovaOC.value = item.aprovaOC
+      aprovaOE.value = item.aprovaOE
       isFormDialogOpen.value = true
     }
 
@@ -912,7 +975,7 @@ export default {
           return (new Date(a.createdAt || 0).getTime() - new Date(b.createdAt || 0).getTime()) * dir
         }
 
-        if (key === 'isActive' || key === 'verOutrasFiliais') {
+        if (['isActive', 'verOutrasFiliais', 'aprovaES', 'aprovaOC', 'aprovaOE'].includes(key)) {
           return (Number(a[key]) - Number(b[key])) * dir
         }
 
@@ -974,6 +1037,9 @@ export default {
       senha,
       showPassword,
       verOutrasFiliais,
+      aprovaES,
+      aprovaOC,
+      aprovaOE,
       editingId,
       usuarios,
       perfis,

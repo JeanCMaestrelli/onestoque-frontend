@@ -74,7 +74,11 @@
             </v-card-text>
 
             <v-card-text v-else-if="selectedMenu === 'Cadastro de Estoque'" class="content-text">
-              <EstoquesFiliaisForm @saved="onEstoqueSaved" />
+              <EstoquesFiliaisForm />
+            </v-card-text>
+
+            <v-card-text v-else-if="selectedMenu === 'Cadastro de Movimentos de Estoque'" class="content-text">
+              <MovimentosEstoqueForm />
             </v-card-text>
 
             <v-card-text v-else-if="selectedMenu === 'Cadastro de Insumos do Fornecedor'" class="content-text">
@@ -112,6 +116,7 @@ import FiliaisForm from '@/components/FiliaisForm.vue'
 import FornecedoresForm from '@/components/FornecedoresForm.vue'
 import InsumosForm from '@/components/InsumosForm.vue'
 import EstoquesFiliaisForm from '@/components/EstoquesFiliaisForm.vue'
+import MovimentosEstoqueForm from '@/components/MovimentosEstoqueForm.vue'
 import InsumosFornecedoresForm from '@/components/InsumosFornecedoresForm.vue'
 import PerfisForm from '@/components/PerfisForm.vue'
 import UnidadesMedidasForm from '@/components/UnidadesMedidasForm.vue'
@@ -128,6 +133,7 @@ export default {
     FornecedoresForm,
     InsumosForm,
     EstoquesFiliaisForm,
+    MovimentosEstoqueForm,
     InsumosFornecedoresForm,
     PerfisForm,
     UnidadesMedidasForm,
@@ -146,6 +152,7 @@ export default {
       { label: 'Cadastro de Fornecedor', screenKey: SCREEN_KEYS.CAD_FORNECEDOR },
       { label: 'Cadastro de Insumos', screenKey: SCREEN_KEYS.CAD_INSUMOS },
       { label: 'Cadastro de Estoque', screenKey: SCREEN_KEYS.CAD_ESTOQUE },
+      { label: 'Cadastro de Movimentos de Estoque', screenKey: SCREEN_KEYS.CAD_MOVIMENTOS_ESTOQUE },
       { label: 'Cadastro de Insumos do Fornecedor', screenKey: SCREEN_KEYS.CAD_INSUMOS_FORNECEDOR },
       { label: 'Cadastro de Unidade de Medida', screenKey: SCREEN_KEYS.CAD_UNIDADE_MEDIDA },
       { label: 'Cadastro de Ordens de Compras', screenKey: SCREEN_KEYS.CAD_OC },
@@ -195,10 +202,6 @@ export default {
       console.log('Insumo payload pronto para API:', payload)
     }
 
-    function onEstoqueSaved(payload) {
-      console.log('Estoque payload pronto para API:', payload)
-    }
-
     function onInsumoFornecedorSaved(payload) {
       console.log('Insumo do fornecedor payload pronto para API:', payload)
     }
@@ -225,7 +228,6 @@ export default {
       onFilialSaved,
       onFornecedorSaved,
       onInsumoSaved,
-      onEstoqueSaved,
       onInsumoFornecedorSaved,
       onPerfilSaved,
       onUnidadeMedidaSaved

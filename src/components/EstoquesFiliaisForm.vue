@@ -6,12 +6,13 @@
 
     <div v-if="canRead" class="toolbar-row mb-4">
       <v-btn
-        v-if="canSave"
         color="primary"
-        prepend-icon="mdi-plus"
-        @click="openCreateDialog"
+        prepend-icon="mdi-swap-horizontal"
+        :disabled="!canCreateMovimento"
+        :title="canCreateMovimento ? 'Abrir cadastro de movimento' : 'Sem permissao para cadastrar movimento'"
+        @click="openMovimentoDialog"
       >
-        Novo item de estoque
+        Movimento
       </v-btn>
 
       <v-btn
@@ -24,179 +25,6 @@
       </v-btn>
     </div>
 
-    <v-dialog v-model="isFormDialogOpen" max-width="980" persistent>
-      <v-card>
-        <v-card-title class="dialog-title">{{ formDialogTitle }}</v-card-title>
-        <v-card-text>
-          <v-form ref="form" v-model="valid" lazy-validation>
-            <v-row>
-              <v-col cols="12" class="d-flex justify-end">
-                <v-switch
-                  v-model="isActive"
-                  :label="isActive ? 'Ativo' : 'Inativo'"
-                  color="primary"
-                  inset
-                  hide-details
-                />
-              </v-col>
-
-              <v-col cols="12" sm="6" md="3">
-                <v-text-field
-                  v-model="codigo"
-                  label="Codigo"
-                  :rules="codigoRules"
-                  type="number"
-                  density="comfortable"
-                  variant="outlined"
-                  readonly
-                  hint="Gerado por sequencia do tenant"
-                  persistent-hint
-                />
-              </v-col>
-
-              <v-col cols="12" class="py-0"></v-col>
-
-              <v-col cols="12" md="4">
-                <v-select
-                  v-model="formFornecedorId"
-                  @update:model-value="onFormFornecedorChanged"
-                  :items="formFornecedorOptions"
-                  :rules="formFornecedorRules"
-                  :loading="loadingFornecedores"
-                  item-title="title"
-                  item-value="value"
-                  label="Fornecedor (filtro)"
-                  no-data-text="Nenhum fornecedor encontrado"
-                  density="comfortable"
-                  variant="outlined"
-                  clearable
-                />
-              </v-col>
-
-              <v-col v-if="!isEditing" cols="12" md="4">
-                <v-select
-                  v-model="insumoId"
-                  @update:model-value="onFormInsumoChanged"
-                  :items="insumoFieldOptions"
-                  :rules="insumoIdRules"
-                  :loading="loadingInsumos"
-                  :disabled="!isFornecedorSelected"
-                  item-title="title"
-                  item-value="value"
-                  label="Insumo"
-                  no-data-text="Selecione um fornecedor para listar os insumos"
-                  density="comfortable"
-                  variant="outlined"
-                  required
-                />
-              </v-col>
-
-              <v-col v-else cols="12" md="4">
-                <v-text-field
-                  :model-value="getInsumoDescricao(insumoId)"
-                  label="Insumo"
-                  density="comfortable"
-                  variant="outlined"
-                  readonly
-                  hint="Insumo fixo do registro em edicao"
-                  persistent-hint
-                />
-              </v-col>
-
-              <v-col cols="12" md="4">
-                <v-text-field
-                  :model-value="formatCurrency(displayedCustoUnitario)"
-                  label="Custo unitario"
-                  density="comfortable"
-                  variant="outlined"
-                  readonly
-                />
-              </v-col>
-
-              <v-col cols="12" md="4">
-                <v-text-field
-                  v-model="quantidadeAtual"
-                  @update:model-value="onQuantidadeAtualInput"
-                  label="Quantidade atual"
-                  :rules="quantidadeAtualRules"
-                  inputmode="numeric"
-                  density="comfortable"
-                  variant="outlined"
-                  required
-                />
-              </v-col>
-
-              <v-col cols="12" md="4">
-                <v-text-field
-                  v-model="estoqueMinimo"
-                  @update:model-value="onEstoqueMinimoInput"
-                  label="Estoque minimo"
-                  :rules="estoqueMinimoRules"
-                  inputmode="numeric"
-                  density="comfortable"
-                  variant="outlined"
-                  required
-                />
-              </v-col>
-
-              <v-col cols="12" md="4">
-                <v-text-field
-                  v-model="estoqueIdeal"
-                  @update:model-value="onEstoqueIdealInput"
-                  label="Estoque ideal"
-                  :rules="estoqueIdealRules"
-                  inputmode="numeric"
-                  density="comfortable"
-                  variant="outlined"
-                  required
-                />
-              </v-col>
-
-              <v-col cols="12">
-                <div class="custo-card">
-                  <div class="custo-label">Custo medio (visual)</div>
-                  <div class="custo-value">{{ formatCurrency(displayedCustoMedio) }}</div>
-                  <div class="custo-label mt-3">Custo total (visual)</div>
-                  <div class="custo-value">{{ formatCurrency(displayedCustoTotal) }}</div>
-                  <div class="custo-helper">
-                    {{ custoMedioHelperText }}
-                  </div>
-                </div>
-              </v-col>
-
-              <v-col cols="12">
-                <div class="audit-row">
-                  <div class="audit-line"><strong>Criado em:</strong> <span>{{ formatDate(createdAt) }}</span></div>
-                  <div class="audit-line"><strong>Criado por:</strong> <span>{{ createdBy || '-' }}</span></div>
-                  <div class="audit-line"><strong>Atualizado em:</strong> <span>{{ formatDate(updatedAt) }}</span></div>
-                  <div class="audit-line"><strong>Atualizado por:</strong> <span>{{ updatedBy || '-' }}</span></div>
-                </div>
-              </v-col>
-            </v-row>
-
-            <div class="actions-row">
-              <v-btn
-                color="primary"
-                :loading="loading"
-                :disabled="!canSubmitCurrentMode"
-                @click="handleSubmit"
-              >
-                {{ submitButtonLabel }}
-              </v-btn>
-
-              <v-btn variant="text" color="primary" @click="clearForm">
-                Limpar
-              </v-btn>
-
-              <v-btn variant="text" color="primary" @click.stop="closeFormDialog">
-                Fechar
-              </v-btn>
-            </div>
-          </v-form>
-        </v-card-text>
-      </v-card>
-    </v-dialog>
-
     <v-dialog v-model="isDeleteDialogOpen" max-width="460">
       <v-card>
         <v-card-title class="dialog-title">Confirmar Exclusao</v-card-title>
@@ -206,6 +34,170 @@
         <v-card-actions class="justify-end">
           <v-btn variant="text" color="primary" @click="cancelDeleteItem">Cancelar</v-btn>
           <v-btn color="error" :loading="loadingDelete" @click="confirmDeleteItem">Remover</v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
+
+    <v-dialog v-model="isMovimentoDialogOpen" max-width="1100" persistent>
+      <v-card>
+        <v-card-title class="dialog-title">Cadastro de movimento de estoque</v-card-title>
+        <v-card-text>
+          <v-row>
+            <v-col cols="12" md="6">
+              <v-select
+                v-model="movimentoForm.filialId"
+                :items="filialOptions"
+                :disabled="!canViewOtherFiliais"
+                @update:model-value="onMovimentoFilialChanged"
+                item-title="title"
+                item-value="value"
+                label="Filial"
+                no-data-text="Nenhuma filial encontrada"
+                density="comfortable"
+                variant="outlined"
+              />
+            </v-col>
+
+            <v-col cols="12" md="6">
+              <v-select
+                v-model="movimentoForm.movimentoTipoId"
+                :items="movimentoTipoOptions"
+                :loading="loadingMovimentoTipos"
+                :disabled="!toIntId(movimentoForm.filialId)"
+                @update:model-value="onMovimentoTipoChanged"
+                item-title="title"
+                item-value="value"
+                label="Tipo de movimento"
+                no-data-text="Nenhum tipo de movimento"
+                density="comfortable"
+                variant="outlined"
+              />
+            </v-col>
+
+            <v-col v-if="toIntId(movimentoForm.movimentoTipoId) === 5" cols="12" md="6">
+              <v-select
+                v-model="movimentoForm.filialTransferenciaId"
+                :items="movimentoFilialTransferenciaOptions"
+                item-title="title"
+                item-value="value"
+                label="Filial de transferencia"
+                no-data-text="Nenhuma filial encontrada"
+                density="comfortable"
+                variant="outlined"
+              />
+            </v-col>
+          </v-row>
+
+          <v-divider class="my-4" />
+
+          <div class="section-title">Selecao do item</div>
+          <v-alert v-if="!isMovimentoTipoSelected" type="info" variant="tonal" class="mb-3">
+            Selecione o tipo de movimento para habilitar a selecao de item.
+          </v-alert>
+
+          <v-row>
+            <v-col cols="12" :md="showFornecedorField ? 4 : 6">
+              <v-select
+                v-model="movimentoForm.insumoId"
+                :items="movimentoInsumoOptions"
+                :loading="loadingMovimentoInsumos"
+                :disabled="!isMovimentoTipoSelected"
+                item-title="title"
+                item-value="value"
+                label="Insumo"
+                no-data-text="Nenhum insumo disponivel"
+                density="comfortable"
+                variant="outlined"
+                @update:model-value="onMovimentoInsumoChanged"
+              />
+            </v-col>
+
+            <v-col v-if="showFornecedorField" cols="12" md="4">
+              <v-select
+                v-model="movimentoForm.fornecedorId"
+                :items="movimentoFornecedorOptions"
+                :loading="loadingMovimentoFornecedores"
+                :disabled="!isMovimentoTipoSelected || !toIntId(movimentoForm.insumoId)"
+                item-title="title"
+                item-value="value"
+                label="Fornecedor"
+                no-data-text="Nenhum fornecedor disponivel"
+                density="comfortable"
+                variant="outlined"
+              />
+            </v-col>
+
+            <v-col cols="12" :md="showFornecedorField ? 4 : 6">
+              <v-text-field
+                v-model="movimentoForm.quantidade"
+                label="Quantidade"
+                :disabled="!isMovimentoTipoSelected"
+                density="comfortable"
+                variant="outlined"
+                type="number"
+                :min="quantidadeMin"
+                step="0.01"
+              />
+            </v-col>
+
+            <v-col cols="12">
+              <div class="stock-quantity-label">
+                Quantidade em estoque: <strong>{{ selectedMovimentoInsumoQuantidadeLabel }}</strong>
+              </div>
+            </v-col>
+          </v-row>
+
+          <div class="movement-actions mt-2">
+            <v-btn color="primary" prepend-icon="mdi-plus" :disabled="!isMovimentoTipoSelected" @click="addMovimentoItem">
+              Adicionar item
+            </v-btn>
+          </div>
+
+          <v-divider class="my-4" />
+
+          <div class="section-title">Insumos selecionados</div>
+          <div class="table-wrap mt-2">
+            <v-table density="comfortable">
+              <thead>
+                <tr>
+                  <th>Insumo</th>
+                  <th>Quantidade</th>
+                  <th>Unidade de medida</th>
+                  <th>Valor unitario</th>
+                  <th>Custo medio</th>
+                  <th>Acoes</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="item in movimentoItens" :key="item.id">
+                  <td>{{ item.insumo }}</td>
+                  <td>{{ formatNumber(item.quantidade) }}</td>
+                  <td>{{ item.unidade || '-' }}</td>
+                  <td>{{ formatCurrency(item.valorUnitario) }}</td>
+                  <td>{{ formatCurrency(item.custoMedio) }}</td>
+                  <td>
+                    <v-btn
+                      icon="mdi-delete"
+                      size="small"
+                      variant="text"
+                      color="error"
+                      aria-label="Remover item"
+                      @click="removeMovimentoItem(item.id)"
+                    >
+                    </v-btn>
+                  </td>
+                </tr>
+
+                <tr v-if="!movimentoItens.length">
+                  <td :colspan="6" class="empty-cell">Nenhum item adicionado.</td>
+                </tr>
+              </tbody>
+            </v-table>
+          </div>
+        </v-card-text>
+        <v-card-actions class="justify-end">
+          <v-btn variant="text" color="primary" @click="closeMovimentoDialog">Cancelar</v-btn>
+          <v-btn color="primary" :loading="loadingMovimentoSave" :disabled="loadingMovimentoSave" @click="saveMovimentoDraft">Salvar</v-btn>
         </v-card-actions>
       </v-card>
     </v-dialog>
@@ -249,15 +241,9 @@
           </v-col>
 
           <v-col cols="12" md="4">
-            <v-select
-              v-model="filters.insumoId"
-              @update:model-value="onFilterInsumoChanged"
-              :items="insumoOptions"
-              :loading="loadingInsumos"
-              item-title="title"
-              item-value="value"
+            <v-text-field
+              v-model="filters.insumoTermo"
               label="Filtrar por insumo"
-              no-data-text="Nenhum insumo encontrado"
               density="comfortable"
               variant="outlined"
               hide-details
@@ -299,6 +285,7 @@
                 <th @click="setSort('tenantId')" class="sortable-col" role="button">Tenant {{ sortIndicator('tenantId') }}</th>
                 <th @click="setSort('codigo')" class="sortable-col" role="button">Codigo {{ sortIndicator('codigo') }}</th>
                 <th @click="setSort('insumoId')" class="sortable-col insumo-col" role="button">Insumo {{ sortIndicator('insumoId') }}</th>
+                <th @click="setSort('unidade')" class="sortable-col" role="button">Unidade {{ sortIndicator('unidade') }}</th>
                 <th @click="setSort('quantidadeAtual')" class="sortable-col" role="button">Qtd atual {{ sortIndicator('quantidadeAtual') }}</th>
                 <th @click="setSort('custoTotal')" class="sortable-col" role="button">Custo total {{ sortIndicator('custoTotal') }}</th>
                 <th @click="setSort('custoMedio')" class="sortable-col" role="button">Custo medio {{ sortIndicator('custoMedio') }}</th>
@@ -316,6 +303,7 @@
                 <td>{{ item.tenantId }}</td>
                 <td>{{ item.codigo }}</td>
                 <td class="insumo-col">{{ getInsumoDescricao(item.insumoId) }}</td>
+                <td>{{ item.unidade || '-' }}</td>
                 <td>{{ formatNumber(item.quantidadeAtual) }}</td>
                 <td>{{ formatCurrency(item.custoTotal) }}</td>
                 <td>{{ formatCurrency(item.custoMedio) }}</td>
@@ -335,23 +323,15 @@
                 <td>
                   <div class="action-buttons">
                     <v-btn
-                      v-if="canEdit"
-                      icon="mdi-pencil"
-                      size="small"
-                      variant="text"
-                      color="primary"
-                      aria-label="Editar item"
-                      @click="editItem(item)"
-                    >
-                    </v-btn>
-                    <v-btn
                       v-if="canDelete"
                       icon="mdi-delete"
                       size="small"
                       variant="text"
                       color="error"
+                      :disabled="!canDeleteEstoqueItem(item)"
+                      :title="canDeleteEstoqueItem(item) ? 'Excluir item' : 'Exclusao permitida apenas com estoque zerado'"
                       aria-label="Excluir item"
-                      @click="openDeleteDialog(item.id, item.tenantId)"
+                      @click="openDeleteDialog(item)"
                     >
                     </v-btn>
                   </div>
@@ -359,10 +339,38 @@
               </tr>
 
               <tr v-if="!filteredAndSortedItems.length">
-                <td colspan="13" class="empty-cell">Nenhum item encontrado com os filtros atuais.</td>
+                <td :colspan="14" class="empty-cell">Nenhum item encontrado com os filtros atuais.</td>
               </tr>
             </tbody>
           </v-table>
+        </div>
+
+        <div v-if="toIntId(filters.filialId)" class="pagination-row mt-4">
+          <div class="pagination-summary">{{ paginationSummary }}</div>
+          <div class="pagination-controls">
+            <v-select
+              :model-value="pagination.pageSize"
+              :items="pageSizeOptions"
+              item-title="title"
+              item-value="value"
+              label="Itens por pagina"
+              density="comfortable"
+              variant="outlined"
+              hide-details
+              class="page-size-select"
+              :disabled="loadingList"
+              @update:model-value="onPageSizeChanged"
+            />
+
+            <v-pagination
+              :model-value="pagination.page"
+              :length="pagination.totalPages"
+              :total-visible="7"
+              density="comfortable"
+              :disabled="loadingList || pagination.totalPages <= 1"
+              @update:model-value="onPageChanged"
+            />
+          </div>
         </div>
 
         <div class="mobile-only mt-4" v-if="toIntId(filters.filialId)">
@@ -375,7 +383,9 @@
                 <v-card-text>
                   <div class="mobile-line"><strong>Id:</strong> {{ item.id }}</div>
                   <div class="mobile-line"><strong>Codigo:</strong> {{ item.codigo }}</div>
+                  <div class="mobile-line"><strong>Filial:</strong> {{ item.filial || getFilialDescricao(item.filialId) }}</div>
                   <div class="mobile-line"><strong>Insumo:</strong> {{ getInsumoDescricao(item.insumoId) }}</div>
+                  <div class="mobile-line"><strong>Unidade:</strong> {{ item.unidade || '-' }}</div>
                   <div class="mobile-line"><strong>Qtd atual:</strong> {{ formatNumber(item.quantidadeAtual) }}</div>
                   <div class="mobile-line"><strong>Custo total:</strong> {{ formatCurrency(item.custoTotal) }}</div>
                   <div class="mobile-line"><strong>Custo medio:</strong> {{ formatCurrency(item.custoMedio) }}</div>
@@ -386,23 +396,15 @@
                   <div class="mobile-line"><strong>Criado em:</strong> {{ formatDate(item.createdAt) }}</div>
                   <div class="action-buttons mt-2">
                     <v-btn
-                      v-if="canEdit"
-                      icon="mdi-pencil"
-                      size="small"
-                      variant="text"
-                      color="primary"
-                      aria-label="Editar item"
-                      @click="editItem(item)"
-                    >
-                    </v-btn>
-                    <v-btn
                       v-if="canDelete"
                       icon="mdi-delete"
                       size="small"
                       variant="text"
                       color="error"
+                      :disabled="!canDeleteEstoqueItem(item)"
+                      :title="canDeleteEstoqueItem(item) ? 'Excluir item' : 'Exclusao permitida apenas com estoque zerado'"
                       aria-label="Excluir item"
-                      @click="openDeleteDialog(item.id, item.tenantId)"
+                      @click="openDeleteDialog(item)"
                     >
                     </v-btn>
                   </div>
@@ -422,7 +424,7 @@
 
 <script>
 import { computed, onMounted, ref } from 'vue'
-import { clean, SCREEN_KEYS, ensureApiSuccess } from '@/helpers'
+import { clean, SCREEN_KEYS } from '@/helpers'
 import { useScreenPermissions } from '@/composables/useScreenPermissions'
 import { useApiRequest } from '@/composables/useApiRequest'
 import { useAuthStore } from '@/stores/auth'
@@ -436,14 +438,6 @@ function toBoolean(value) {
     return normalized === 'true' || normalized === '1'
   }
   return false
-}
-
-function toNullableInt(value) {
-  if (value === null || value === undefined) return null
-  const normalized = clean(value)
-  if (!normalized) return null
-  const parsed = Number(normalized)
-  return Number.isFinite(parsed) ? parsed : null
 }
 
 function toIntId(value) {
@@ -472,43 +466,22 @@ function toDecimal(value) {
   return Number.isFinite(parsed) ? parsed : 0
 }
 
-function formatDecimalToPtBr(value) {
-  const decimal = toDecimal(value)
-  const [integerPart, decimalPart] = decimal.toFixed(2).split('.')
-  const integerFormatted = integerPart.replace(/\B(?=(\d{3})+(?!\d))/g, '.')
-  return `${integerFormatted},${decimalPart}`
-}
-
-function formatDecimalTyping(value) {
-  const digits = String(value ?? '').replace(/\D/g, '')
-  if (!digits) return ''
-
-  const cents = digits.slice(-2).padStart(2, '0')
-  const integerRaw = digits.slice(0, -2) || '0'
-  const integerNormalized = integerRaw.replace(/^0+(?=\d)/, '') || '0'
-  const integerFormatted = integerNormalized.replace(/\B(?=(\d{3})+(?!\d))/g, '.')
-
-  return `${integerFormatted},${cents}`
-}
-
 export default {
   name: 'EstoquesFiliaisForm',
-  emits: ['saved'],
-  setup(_, { emit }) {
+  setup() {
     const auth = useAuthStore()
     const { canRead, canSave, canEdit, canDelete } = useScreenPermissions(SCREEN_KEYS.CAD_ESTOQUE)
 
-    const form = ref(null)
-    const valid = ref(false)
-    const loading = ref(false)
     const loadingDelete = ref(false)
     const loadingList = ref(false)
     const loadingFiliais = ref(false)
-    const loadingFornecedores = ref(false)
-    const loadingInsumos = ref(false)
     const loadingStatus = ref(false)
-    const isFormDialogOpen = ref(false)
+    const loadingMovimentoTipos = ref(false)
+    const loadingMovimentoInsumos = ref(false)
+    const loadingMovimentoFornecedores = ref(false)
+    const loadingMovimentoSave = ref(false)
     const isDeleteDialogOpen = ref(false)
+    const isMovimentoDialogOpen = ref(false)
     const pendingDeleteId = ref(null)
     const pendingDeleteTenantId = ref(null)
 
@@ -519,35 +492,42 @@ export default {
       timeout: 4000
     })
 
-    const id = ref('')
-    const tenantId = ref('')
-    const codigo = ref('')
     const filialId = ref(null)
-    const formFornecedorId = ref(null)
-    const insumoId = ref(null)
-    const quantidadeAtual = ref('')
-    const custoMedioEndpoint = ref(0)
-    const estoqueMinimo = ref('')
-    const estoqueIdeal = ref('')
-    const createdAt = ref(null)
-    const createdBy = ref('')
-    const updatedAt = ref(null)
-    const updatedBy = ref('')
-    const isActive = ref(true)
 
-    const editingId = ref(null)
     const items = ref([])
     const filiais = ref([])
-    const fornecedores = ref([])
-    const insumos = ref([])
-    const insumoFornecedorLinks = ref([])
     const estoqueStatus = ref([])
+    const movimentoTipos = ref([])
+    const movimentoInsumos = ref([])
+    const movimentoFornecedores = ref([])
 
     const filters = ref({
       filialId: null,
-      insumoId: null,
+      insumoTermo: '',
       estoqueStatusId: null
     })
+    const movimentoForm = ref({
+      filialId: null,
+      movimentoTipoId: null,
+      filialTransferenciaId: null,
+      insumoId: null,
+      insumoUnidadeId: null,
+      fornecedorId: null,
+      quantidade: ''
+    })
+    const movimentoItens = ref([])
+    const pagination = ref({
+      page: 1,
+      pageSize: 20,
+      totalItems: 0,
+      totalPages: 1
+    })
+    const pageSizeOptions = [
+      { title: '10', value: 10 },
+      { title: '20', value: 20 },
+      { title: '50', value: 50 },
+      { title: '100', value: 100 }
+    ]
     const sortBy = ref('createdAt')
     const sortDirection = ref('desc')
 
@@ -561,21 +541,10 @@ export default {
       ?? auth.user?.Filial?.id
       ?? auth.user?.Filial?.Id
     ))
-    const canViewOtherFiliais = computed(() => toBoolean(
-      auth.user?.verOutrasFiliais
-      ?? auth.user?.VerOutrasFiliais
-      ?? auth.user?.ver_outras_filiais
-      ?? false
-    ))
-
-    const canSubmitCurrentMode = computed(() => (editingId.value ? canEdit.value : canSave.value))
-    const isEditing = computed(() => !!editingId.value)
-    const formDialogTitle = computed(() => (editingId.value ? 'Editar item de estoque' : 'Novo item de estoque'))
-    const submitButtonLabel = computed(() => (editingId.value ? 'Atualizar Registro' : 'Salvar Registro'))
-    const isFornecedorSelected = computed(() => toIntId(formFornecedorId.value) > 0)
+    const canViewOtherFiliais = computed(() => toBoolean(auth.canViewOtherFiliais))
+    const canCreateMovimento = computed(() => canSave.value || canEdit.value)
 
     const filialOptions = computed(() => filiais.value)
-    const fornecedorOptions = computed(() => fornecedores.value.filter((item) => item.isActive))
     const estoqueStatusOptions = computed(() => {
       if (estoqueStatus.value.length) return estoqueStatus.value
 
@@ -585,176 +554,69 @@ export default {
         { value: 3, title: 'Critico' }
       ]
     })
-    const formFornecedorOptions = computed(() => {
-      if (!isEditing.value) return fornecedorOptions.value
+    const paginationSummary = computed(() => {
+      const total = Number(pagination.value.totalItems || 0)
+      const page = Number(pagination.value.page || 1)
+      const pageSize = Number(pagination.value.pageSize || 20)
+      const totalPages = Number(pagination.value.totalPages || 1)
 
-      const insumoEditingId = toIntId(insumoId.value) || toIntId(editingOriginalItem.value?.insumoId)
-      if (!insumoEditingId) return []
+      if (!total) {
+        return `Pagina ${page} de ${totalPages} • 0 itens`
+      }
 
-      const allowedFornecedorIds = new Set(
-        insumoFornecedorLinks.value
-          .filter((item) => item.insumoId === insumoEditingId)
-          .map((item) => item.fornecedorId)
-      )
-
-      return fornecedores.value.filter((item) => allowedFornecedorIds.has(Number(item.value)))
+      const first = (page - 1) * pageSize + 1
+      const last = Math.min(page * pageSize, total)
+      return `Mostrando ${first}-${last} de ${total} itens`
     })
-    const allInsumoOptions = computed(() => insumos.value)
-    const insumoOptions = computed(() => (isEditing.value
-      ? allInsumoOptions.value
-      : allInsumoOptions.value.filter((item) => item.isActive)))
+    const movimentoTipoOptions = computed(() => movimentoTipos.value)
+    const movimentoTipoSelecionadoId = computed(() => toIntId(movimentoForm.value.movimentoTipoId))
+    const isTipoComControleEstoque = computed(() => movimentoTipoSelecionadoId.value === 2 || movimentoTipoSelecionadoId.value === 5)
+    const isTipoSemFornecedor = computed(() => [2, 3, 4, 5].includes(movimentoTipoSelecionadoId.value))
+    const isTipoQuantidadePermiteZero = computed(() => movimentoTipoSelecionadoId.value === 4)
+    const showFornecedorField = computed(() => !isTipoSemFornecedor.value)
+    const quantidadeMin = computed(() => (isTipoQuantidadePermiteZero.value ? 0 : 0.01))
+    const isMovimentoTipoSelected = computed(() => toIntId(movimentoForm.value.movimentoTipoId) > 0)
 
-    const filteredFormInsumoOptions = computed(() => {
-      const fornecedorFilter = toIntId(formFornecedorId.value)
-      if (!fornecedorFilter) return []
+    const insumoDescricaoMap = computed(() => {
+      const map = new Map()
 
-      const allowedInsumos = new Set(
-        insumoFornecedorLinks.value
-          .filter((item) => {
-            if (item.fornecedorId !== fornecedorFilter) return false
-            if (!isEditing.value && !item.isActive) return false
-            return true
-          })
-          .map((item) => item.insumoId)
-      )
+      for (const item of items.value) {
+        const insumoValue = Number(item?.insumoId || 0)
+        const nomeInsumo = clean(item?.insumo || item?.insumoDescricao || '')
+        if (!insumoValue || !nomeInsumo) continue
 
-      return insumoOptions.value.filter((item) => allowedInsumos.has(Number(item.value)))
+        map.set(insumoValue, nomeInsumo)
+      }
+
+      return map
     })
 
-    const insumoFieldOptions = computed(() => filteredFormInsumoOptions.value)
+    const movimentoInsumoOptions = computed(() => movimentoInsumos.value)
+
+    const movimentoFornecedorOptions = computed(() => {
+      return movimentoFornecedores.value.map((item) => ({
+        value: item.fornecedorId,
+        title: `${item.fornecedor}${item.codigo ? ` (Codigo ${item.codigo})` : ''}`
+      }))
+    })
+
+    const movimentoFilialTransferenciaOptions = computed(() => {
+      const filialOrigem = toIntId(movimentoForm.value.filialId)
+      return filialOptions.value.filter((item) => Number(item.value || 0) !== filialOrigem)
+    })
+
+    const selectedMovimentoInsumoLookup = computed(() => {
+      const insumoId = toIntId(movimentoForm.value.insumoId)
+      if (!insumoId) return null
+      return movimentoInsumos.value.find((item) => Number(item.value) === insumoId) || null
+    })
+
+    const selectedMovimentoInsumoQuantidadeLabel = computed(() => {
+      const quantidade = Number(selectedMovimentoInsumoLookup.value?.quantidadeAtual ?? 0)
+      return formatNumber(quantidade)
+    })
 
     const filialMap = computed(() => new Map(filialOptions.value.map((item) => [Number(item.value), item.title])))
-    const fornecedorMap = computed(() => new Map(fornecedorOptions.value.map((item) => [Number(item.value), item.title])))
-    const insumoMap = computed(() => new Map(allInsumoOptions.value.map((item) => [Number(item.value), item.title])))
-    const editingOriginalItem = computed(() => {
-      if (!editingId.value) return null
-      return items.value.find((item) => item.id === editingId.value) || null
-    })
-
-    const selectedFornecedorInsumoLink = computed(() => {
-      if (!isEditing.value) return null
-
-      const fornecedor = toIntId(formFornecedorId.value)
-      const insumo = toIntId(insumoId.value) || toIntId(editingOriginalItem.value?.insumoId)
-      if (!fornecedor || !insumo) return null
-
-      return insumoFornecedorLinks.value.find((item) => {
-        return item.fornecedorId === fornecedor && item.insumoId === insumo
-      }) || null
-    })
-
-    const isEditingInsumoFornecedorInactive = computed(() => {
-      return isEditing.value
-        && !!selectedFornecedorInsumoLink.value
-        && !selectedFornecedorInsumoLink.value.isActive
-    })
-
-    const currentInsumoUnitCost = computed(() => {
-      const insumo = toIntId(insumoId.value)
-      if (!insumo) return 0
-
-      const fornecedor = toIntId(formFornecedorId.value)
-      if (isEditing.value && !fornecedor) return 0
-
-      const links = insumoFornecedorLinks.value.filter((item) => {
-        if (item.insumoId !== insumo) return false
-        return !fornecedor || item.fornecedorId === fornecedor
-      })
-
-      if (!links.length) return 0
-
-      const total = links.reduce((sum, item) => sum + Number(item.custo || 0), 0)
-      return total / links.length
-    })
-
-    const calculatedCustoMedio = computed(() => {
-      if (!isEditing.value) {
-        return Number(toDecimal(currentInsumoUnitCost.value).toFixed(2))
-      }
-
-      const original = editingOriginalItem.value
-      const quantidadeAnterior = toDecimal(original?.quantidadeAtual ?? 0)
-      const custoMedioAnterior = toDecimal(original?.custoMedio ?? custoMedioEndpoint.value ?? 0)
-      const quantidadeNova = toDecimal(quantidadeAtual.value)
-
-      if (quantidadeNova <= 0) return 0
-
-      if (quantidadeNova <= quantidadeAnterior) {
-        return Number(custoMedioAnterior.toFixed(2))
-      }
-
-      return Number(custoMedioAnterior.toFixed(2))
-    })
-
-    const displayedCustoMedio = computed(() => {
-      return calculatedCustoMedio.value
-    })
-
-    const displayedCustoUnitario = computed(() => {
-      return Number(toDecimal(currentInsumoUnitCost.value).toFixed(2))
-    })
-
-    const displayedCustoTotal = computed(() => {
-      if (isEditing.value) {
-        const totalDoRegistro = toDecimal(
-          editingOriginalItem.value?.custoTotal
-          ?? (toDecimal(editingOriginalItem.value?.quantidadeAtual ?? 0) * toDecimal(editingOriginalItem.value?.custoMedio ?? 0))
-        )
-        return Number(totalDoRegistro.toFixed(2))
-      }
-
-      const quantidade = toDecimal(quantidadeAtual.value)
-      return Number((quantidade * displayedCustoUnitario.value).toFixed(2))
-    })
-
-    const custoMedioHelperText = computed(() => {
-      if (!isEditing.value) {
-        return `Custo do insumo selecionado: ${formatCurrency(currentInsumoUnitCost.value)}`
-      }
-
-      if (!toIntId(formFornecedorId.value)) {
-        return 'Selecione o fornecedor da entrada para calcular o custo corretamente'
-      }
-
-      const original = editingOriginalItem.value
-      const quantidadeAnterior = toDecimal(original?.quantidadeAtual ?? 0)
-      const quantidadeNova = toDecimal(quantidadeAtual.value)
-
-      return 'Sem entrada de lote: custo medio mantido'
-    })
-
-    const codigoRules = [
-      (v) => !clean(v) || Number(v) > 0 || 'Codigo deve ser maior que zero'
-    ]
-
-    const filialIdRules = [
-      (v) => toIntId(v) > 0 || 'Filial e obrigatoria'
-    ]
-
-    const insumoIdRules = [
-      () => isFornecedorSelected.value || 'Selecione um fornecedor antes de escolher o insumo',
-      (v) => toIntId(v) > 0 || 'Insumo e obrigatorio'
-    ]
-
-    const formFornecedorRules = [
-      (v) => !isEditing.value || toIntId(v) > 0 || 'Fornecedor e obrigatorio na edicao'
-    ]
-
-    const quantidadeAtualRules = [
-      (v) => String(v ?? '').trim().length > 0 || 'Quantidade atual e obrigatoria',
-      (v) => toDecimal(v) >= 0 || 'Quantidade atual deve ser maior ou igual a zero',
-      (v) => !isEditingInsumoFornecedorInactive.value || toDecimal(v) <= toDecimal(editingOriginalItem.value?.quantidadeAtual ?? 0) || 'Insumo inativo para o fornecedor selecionado: so e permitido subtrair a quantidade atual'
-    ]
-
-    const estoqueMinimoRules = [
-      (v) => String(v ?? '').trim().length > 0 || 'Estoque minimo e obrigatorio',
-      (v) => toDecimal(v) >= 0 || 'Estoque minimo deve ser maior ou igual a zero'
-    ]
-
-    const estoqueIdealRules = [
-      (v) => String(v ?? '').trim().length > 0 || 'Estoque ideal e obrigatorio',
-      (v) => toDecimal(v) >= 0 || 'Estoque ideal deve ser maior ou igual a zero'
-    ]
 
     function showSnackbar(text, color = 'error', timeout = 4000) {
       snackbar.value = {
@@ -791,79 +653,556 @@ export default {
       }
     }
 
-    function normalizeFornecedor(item) {
-      const value = Number(item?.id ?? item?.Id ?? item?.fornecedorId ?? item?.FornecedorId ?? item?.codigo ?? item?.Codigo ?? 0)
-      const codigoValue = Number(item?.codigo ?? item?.Codigo ?? 0)
-      const nomeFantasia = clean(item?.nomeFantasia ?? item?.NomeFantasia ?? '')
-      const razaoSocial = clean(item?.razaoSocial ?? item?.RazaoSocial ?? '')
-      const isActive = toBoolean(item?.isActive ?? item?.IsActive ?? true)
-
-      return {
-        value,
-        isActive,
-        title: `${nomeFantasia || razaoSocial || `Fornecedor ${value}`}${codigoValue ? ` (Codigo ${codigoValue})` : ''}`
-      }
-    }
-
-    function normalizeInsumo(item) {
-      const value = Number(item?.id ?? item?.Id ?? item?.insumoId ?? item?.InsumoId ?? item?.codigo ?? item?.Codigo ?? 0)
-      const codigoValue = Number(item?.codigo ?? item?.Codigo ?? 0)
-      const nome = clean(item?.nome ?? item?.Nome ?? '')
-      const isActive = toBoolean(item?.isActive ?? item?.IsActive ?? true)
-
-      return {
-        value,
-        isActive,
-        title: `${nome || `Insumo ${value}`}${codigoValue ? ` (Codigo ${codigoValue})` : ''}`
-      }
-    }
-
-    function normalizeInsumoFornecedor(item, fallbackFornecedorId = 0) {
-      const fornecedorId = Number(
-        item?.fornecedorId
-        ?? item?.FornecedorId
-        ?? item?.fornecedor?.id
-        ?? item?.Fornecedor?.Id
-        ?? fallbackFornecedorId
-        ?? 0
-      )
-      const insumoId = Number(
-        item?.insumoId
-        ?? item?.InsumoId
-        ?? item?.insumo?.id
-        ?? item?.Insumo?.Id
-        ?? 0
-      )
-
-      return {
-        fornecedorId,
-        insumoId,
-        custo: toDecimal(item?.custo ?? item?.Custo ?? 0),
-        isActive: toBoolean(item?.isActive ?? item?.IsActive ?? true)
-      }
-    }
-
     function normalizeItem(item) {
       return {
         id: Number(item?.id ?? item?.Id ?? 0),
         tenantId: Number(item?.tenantId ?? item?.TenantId ?? 0),
         codigo: Number(item?.codigo ?? item?.Codigo ?? 0),
         filialId: Number(item?.filialId ?? item?.FilialId ?? 0),
+        filial: clean(item?.filial ?? item?.Filial ?? item?.filialNome ?? item?.FilialNome ?? ''),
         insumoId: Number(item?.insumoId ?? item?.InsumoId ?? 0),
-        estoqueStatusId: Number(item?.estoqueStatusId ?? item?.EstoqueStatusId ?? 0),
+        insumo: clean(item?.insumo ?? item?.Insumo ?? item?.insumoNome ?? item?.InsumoNome ?? ''),
+        fornecedorId: Number(item?.fornecedorId ?? item?.FornecedorId ?? 0),
+        fornecedor: clean(item?.fornecedor ?? item?.Fornecedor ?? item?.fornecedorNome ?? item?.FornecedorNome ?? ''),
+        unidadeId: toIntId(
+          item?.unidadeId
+          ?? item?.UnidadeId
+          ?? item?.unidadeMedidaId
+          ?? item?.UnidadeMedidaId
+          ?? item?.unidademedidaid
+          ?? item?.unidadeMedida?.id
+          ?? item?.unidadeMedida?.Id
+          ?? item?.UnidadeMedida?.id
+          ?? item?.UnidadeMedida?.Id
+          ?? 0
+        ),
+        unidade: clean(item?.unidade ?? item?.Unidade ?? item?.unidadeDescricao ?? item?.UnidadeDescricao ?? ''),
+        estoqueStatusId: Number(
+          item?.estoqueStatusId
+          ?? item?.EstoqueStatusId
+          ?? item?.estoqueStatus?.id
+          ?? item?.estoqueStatus?.Id
+          ?? item?.EstoqueStatus?.id
+          ?? item?.EstoqueStatus?.Id
+          ?? 0
+        ),
+        estoqueStatusTitle: clean(
+          item?.estoqueStatusTitle
+          ?? item?.EstoqueStatusTitle
+          ?? item?.estoqueStatusNome
+          ?? item?.EstoqueStatusNome
+          ?? item?.estoqueStatusDescricao
+          ?? item?.EstoqueStatusDescricao
+          ?? item?.estoqueStatus?.title
+          ?? item?.estoqueStatus?.Title
+          ?? item?.estoqueStatus?.nome
+          ?? item?.estoqueStatus?.Nome
+          ?? item?.estoqueStatus?.descricao
+          ?? item?.estoqueStatus?.Descricao
+          ?? item?.EstoqueStatus?.title
+          ?? item?.EstoqueStatus?.Title
+          ?? item?.EstoqueStatus?.nome
+          ?? item?.EstoqueStatus?.Nome
+          ?? item?.EstoqueStatus?.descricao
+          ?? item?.EstoqueStatus?.Descricao
+          ?? ''
+        ),
         quantidadeAtual: toDecimal(item?.quantidadeAtual ?? item?.QuantidadeAtual ?? 0),
         custoMedio: toDecimal(item?.custoMedio ?? item?.CustoMedio ?? item?.custoTotalizado ?? item?.CustoTotalizado ?? 0),
         custoTotal: toDecimal(item?.custoTotal ?? item?.CustoTotal ?? item?.valorTotal ?? item?.ValorTotal ?? item?.custoTotalizado ?? item?.CustoTotalizado ?? 0),
         estoqueMinimo: toDecimal(item?.estoqueMinimo ?? item?.EstoqueMinimo ?? 0),
         estoqueIdeal: toDecimal(item?.estoqueIdeal ?? item?.EstoqueIdeal ?? 0),
         createdAt: item?.createdAt ?? item?.CreatedAt ?? null,
-        createdBy: toNullableInt(item?.createdBy ?? item?.CreatedBy),
-        updatedAt: item?.updatedAt ?? item?.UpdatedAt ?? null,
-        updatedBy: toNullableInt(item?.updatedBy ?? item?.UpdatedBy),
-        deletedAt: item?.deletedAt ?? item?.DeletedAt ?? null,
-        deletedBy: toNullableInt(item?.deletedBy ?? item?.DeletedBy),
         isActive: toBoolean(item?.isActive ?? item?.IsActive ?? true),
         deleted: toBoolean(item?.deleted ?? item?.Deleted ?? false)
+      }
+    }
+
+    function normalizeMovimentoTipo(item) {
+      const value = Number(item?.id ?? item?.Id ?? 0)
+      if (!value) return null
+
+      const movimentoFromApi = clean(item?.movimento ?? item?.Movimento ?? '')
+      const fallbackById = value === 1
+        ? 'Entrada'
+        : value === 2
+          ? 'Saida'
+          : value === 3
+            ? 'Retorno'
+            : value === 4
+              ? 'Ajuste'
+              : value === 5
+                ? 'Transferencia'
+                : `Movimento ${value}`
+
+      return {
+        value,
+        title: movimentoFromApi || fallbackById
+      }
+    }
+
+    function normalizeMovimentoInsumo(item) {
+      const value = Number(item?.id ?? item?.Id ?? 0)
+      if (!value) return null
+
+      const codigoValue = Number(item?.codigo ?? item?.Codigo ?? 0)
+      const insumoNome = clean(item?.insumo ?? item?.Insumo ?? '')
+
+      return {
+        value,
+        title: `${insumoNome || 'Insumo'}${codigoValue ? ` (Codigo ${codigoValue})` : ''}`,
+        tenantId: Number(item?.tenantId ?? item?.TenantId ?? 0),
+        codigo: codigoValue,
+        insumo: insumoNome,
+        unidadeId: toIntId(
+          item?.unidadeId
+          ?? item?.UnidadeId
+          ?? item?.unidadeMedidaId
+          ?? item?.UnidadeMedidaId
+          ?? item?.unidademedidaid
+          ?? item?.unidadeMedida?.id
+          ?? item?.unidadeMedida?.Id
+          ?? item?.UnidadeMedida?.id
+          ?? item?.UnidadeMedida?.Id
+          ?? 0
+        ),
+        unidade: clean(item?.unidade ?? item?.Unidade ?? ''),
+        quantidadeAtual: toDecimal(item?.quantidadeAtual ?? item?.QuantidadeAtual ?? 0),
+        custoMedio: toDecimal(item?.custoMedio ?? item?.CustoMedio ?? 0),
+        custoTotal: toDecimal(item?.custoTotal ?? item?.CustoTotal ?? 0)
+      }
+    }
+
+    function normalizeMovimentoFornecedor(item) {
+      const fornecedorId = Number(
+        item?.fornecedorId
+        ?? item?.fornecedorid
+        ?? item?.FornecedorId
+        ?? 0
+      )
+      if (!fornecedorId) return null
+
+      const codigo = Number(item?.codigo ?? item?.Codigo ?? 0)
+
+      const fornecedorNome = clean(
+        item?.forncedor
+        ?? item?.Forncedor
+        ?? item?.fornecedor
+        ?? item?.Fornecedor
+        ?? item?.fornecedorNome
+        ?? item?.FornecedorNome
+        ?? ''
+      )
+
+      return {
+        id: Number(item?.id ?? item?.Id ?? 0),
+        codigo,
+        tenantId: Number(item?.tenantId ?? item?.TenantId ?? 0),
+        insumoId: Number(item?.insumoId ?? item?.InsumoId ?? 0),
+        fornecedorId,
+        fornecedor: fornecedorNome || `Fornecedor ${fornecedorId}`,
+        unidadeId: toIntId(
+          item?.unidadeId
+          ?? item?.UnidadeId
+          ?? item?.unidadeMedidaId
+          ?? item?.UnidadeMedidaId
+          ?? item?.unidademedidaid
+          ?? item?.unidadeMedida?.id
+          ?? item?.unidadeMedida?.Id
+          ?? item?.UnidadeMedida?.id
+          ?? item?.UnidadeMedida?.Id
+          ?? 0
+        ),
+        unidade: clean(item?.unidade ?? item?.Unidade ?? ''),
+        custo: toDecimal(item?.custo ?? item?.Custo ?? item?.custoFornecedor ?? item?.CustoFornecedor ?? 0)
+      }
+    }
+
+    async function fetchMovimentoInsumosLookup(filialIdValue) {
+      const tenant = sessionTenantId.value
+      const filial = toIntId(filialIdValue)
+
+      if (!tenant || !filial) {
+        movimentoInsumos.value = []
+        return
+      }
+
+      loadingMovimentoInsumos.value = true
+      try {
+        const result = await requestApi(
+          () => api.get(`/api/movimentosestoque/tenant/${tenant}/filial/${filial}/insumoslookup`),
+          { errorMessage: 'Nao foi possivel carregar os insumos.', errorColor: 'warning' }
+        )
+        if (!result.ok) {
+          movimentoInsumos.value = []
+          return
+        }
+
+        const source = extractItemsFromResponse(result.data, ['insumosLookup', 'InsumosLookup', 'insumos', 'Insumos', 'items', 'Items'])
+        movimentoInsumos.value = source
+          .map(normalizeMovimentoInsumo)
+          .filter((item) => item && item.value > 0)
+      } finally {
+        loadingMovimentoInsumos.value = false
+      }
+    }
+
+    async function fetchMovimentoFornecedoresByInsumo(insumoIdValue) {
+      const tenant = sessionTenantId.value
+      const insumoId = toIntId(insumoIdValue)
+
+      if (!tenant || !insumoId) {
+        movimentoFornecedores.value = []
+        return
+      }
+
+      loadingMovimentoFornecedores.value = true
+      try {
+        const result = await requestApi(
+          () => api.get(`/api/InsumosFornecedores/tenant/${tenant}/insumoid/${insumoId}`),
+          { errorMessage: 'Nao foi possivel carregar os fornecedores do insumo.', errorColor: 'warning' }
+        )
+        if (!result.ok) {
+          movimentoFornecedores.value = []
+          return
+        }
+
+        const source = extractItemsFromResponse(result.data, ['insumosFornecedores', 'InsumosFornecedores', 'items', 'Items'])
+        const unique = new Map()
+
+        for (const raw of source) {
+          const normalized = normalizeMovimentoFornecedor(raw)
+          if (!normalized) continue
+          if (!unique.has(normalized.fornecedorId)) {
+            unique.set(normalized.fornecedorId, normalized)
+          }
+        }
+
+        movimentoFornecedores.value = [...unique.values()]
+      } finally {
+        loadingMovimentoFornecedores.value = false
+      }
+    }
+
+    async function fetchMovimentoTiposByFilial(filialIdValue) {
+      const tenant = sessionTenantId.value
+      const filial = toIntId(filialIdValue)
+
+      if (!tenant || !filial) {
+        movimentoTipos.value = []
+        return
+      }
+
+      loadingMovimentoTipos.value = true
+      try {
+        const result = await requestApi(
+          () => api.get(`/api/MovimentosEstoque/tenant/${tenant}/filial/${filial}/movimentostipos`),
+          { errorMessage: 'Nao foi possivel carregar os tipos de movimento.', errorColor: 'warning' }
+        )
+
+        if (!result.ok) {
+          movimentoTipos.value = []
+          return
+        }
+
+        const source = extractItemsFromResponse(result.data, ['movimentosTipos', 'MovimentosTipos', 'items', 'Items'])
+        movimentoTipos.value = source
+          .map(normalizeMovimentoTipo)
+          .filter((item) => item && item.value > 0)
+      } finally {
+        loadingMovimentoTipos.value = false
+      }
+    }
+
+    function resetMovimentoForm() {
+      const defaultMovimentoFilialId = loggedUserFilialId.value
+        || toIntId(filters.value.filialId)
+        || resolveDefaultFilialId()
+        || null
+
+      movimentoForm.value = {
+        filialId: defaultMovimentoFilialId,
+        movimentoTipoId: null,
+        filialTransferenciaId: null,
+        insumoId: null,
+        insumoUnidadeId: null,
+        fornecedorId: null,
+        quantidade: ''
+      }
+      movimentoItens.value = []
+      movimentoFornecedores.value = []
+    }
+
+    async function openMovimentoDialog() {
+      if (!canCreateMovimento.value) {
+        showSnackbar('Voce nao tem permissao para cadastrar movimento de estoque.', 'warning')
+        return
+      }
+
+      resetMovimentoForm()
+      await Promise.all([
+        fetchMovimentoTiposByFilial(movimentoForm.value.filialId),
+        fetchMovimentoInsumosLookup(movimentoForm.value.filialId)
+      ])
+      isMovimentoDialogOpen.value = true
+    }
+
+    function closeMovimentoDialog() {
+      isMovimentoDialogOpen.value = false
+      movimentoTipos.value = []
+      movimentoInsumos.value = []
+      movimentoFornecedores.value = []
+      resetMovimentoForm()
+    }
+
+    async function onMovimentoFilialChanged(value) {
+      const filial = canViewOtherFiliais.value
+        ? toIntId(value)
+        : (loggedUserFilialId.value || toIntId(value))
+
+      movimentoForm.value.filialId = filial || null
+      movimentoForm.value.movimentoTipoId = null
+      movimentoForm.value.filialTransferenciaId = null
+      movimentoForm.value.insumoId = null
+      movimentoForm.value.insumoUnidadeId = null
+      movimentoForm.value.fornecedorId = null
+      movimentoFornecedores.value = []
+
+      await fetchMovimentoTiposByFilial(filial)
+      await fetchMovimentoInsumosLookup(filial)
+    }
+
+    function onMovimentoTipoChanged(value) {
+      const tipo = toIntId(value)
+      movimentoItens.value = []
+
+      if ([2, 3, 4, 5].includes(tipo)) {
+        movimentoForm.value.fornecedorId = null
+        movimentoFornecedores.value = []
+      }
+
+      if (tipo !== 5) {
+        movimentoForm.value.filialTransferenciaId = null
+      }
+
+      if (!tipo) {
+        movimentoForm.value.insumoId = null
+        movimentoForm.value.insumoUnidadeId = null
+        movimentoForm.value.fornecedorId = null
+        movimentoForm.value.quantidade = ''
+        movimentoFornecedores.value = []
+      }
+    }
+
+    async function onMovimentoInsumoChanged(value) {
+      movimentoForm.value.insumoId = toIntId(value) || null
+      const selectedInsumo = movimentoInsumoOptions.value.find(
+        (option) => Number(option.value) === toIntId(movimentoForm.value.insumoId)
+      )
+      movimentoForm.value.insumoUnidadeId = toIntId(selectedInsumo?.unidadeId) || null
+      movimentoForm.value.fornecedorId = null
+
+      if (!movimentoForm.value.insumoId || isTipoSemFornecedor.value) {
+        movimentoFornecedores.value = []
+        return
+      }
+
+      await fetchMovimentoFornecedoresByInsumo(movimentoForm.value.insumoId)
+    }
+
+    function getSelectedMovimentoFornecedorLink(fornecedorId) {
+      const id = Number(fornecedorId || 0)
+      if (!id) return null
+      return movimentoFornecedores.value.find((item) => Number(item.fornecedorId) === id) || null
+    }
+
+    function findMovimentoBaseItem(insumoId, fornecedorId) {
+      const parsedInsumoId = Number(insumoId || 0)
+      const fornecedorRaw = fornecedorId
+
+      if (!parsedInsumoId) return null
+
+      const itensDoInsumo = items.value.filter((item) => Number(item.insumoId || 0) === parsedInsumoId)
+      if (!itensDoInsumo.length) return null
+
+      if (typeof fornecedorRaw === 'number' || /^\d+$/.test(String(fornecedorRaw || ''))) {
+        const parsedFornecedorId = Number(fornecedorRaw || 0)
+        return itensDoInsumo.find((item) => Number(item.fornecedorId || 0) === parsedFornecedorId) || itensDoInsumo[0]
+      }
+
+      const fornecedorLabel = clean(fornecedorRaw)
+      return itensDoInsumo.find((item) => clean(item.fornecedor) === fornecedorLabel) || itensDoInsumo[0]
+    }
+
+    function addMovimentoItem() {
+      const filialIdSelecionada = toIntId(movimentoForm.value.filialId)
+      const movimentoTipoSelecionado = toIntId(movimentoForm.value.movimentoTipoId)
+      const insumoIdSelecionado = toIntId(movimentoForm.value.insumoId)
+      const fornecedorSelecionado = movimentoForm.value.fornecedorId
+      const quantidade = toDecimal(movimentoForm.value.quantidade)
+      const quantidadeEmEstoque = Number(selectedMovimentoInsumoLookup.value?.quantidadeAtual ?? 0)
+
+      if (!filialIdSelecionada) {
+        showSnackbar('Selecione a filial do movimento.', 'warning')
+        return
+      }
+
+      if (!movimentoTipoSelecionado) {
+        showSnackbar('Selecione o tipo de movimento.', 'warning')
+        return
+      }
+
+      if (movimentoTipoSelecionado === 5) {
+        const filialOrigemSelecionada = toIntId(movimentoForm.value.filialId)
+        const filialTransferenciaSelecionada = toIntId(movimentoForm.value.filialTransferenciaId)
+
+        if (!filialTransferenciaSelecionada) {
+          showSnackbar('Selecione a filial de transferencia.', 'warning')
+          return
+        }
+
+        if (filialTransferenciaSelecionada === filialOrigemSelecionada) {
+          showSnackbar('A filial de transferencia deve ser diferente da filial de origem.', 'warning')
+          return
+        }
+      }
+
+      if (isTipoComControleEstoque.value) {
+        if (quantidadeEmEstoque <= 0) {
+          showSnackbar('Nao e possivel adicionar item com estoque zerado.', 'warning')
+          return
+        }
+
+        if (quantidade > quantidadeEmEstoque) {
+          showSnackbar('A quantidade informada nao pode ser maior que a quantidade em estoque.', 'warning')
+          return
+        }
+      }
+
+      if (!insumoIdSelecionado) {
+        showSnackbar('Selecione o insumo.', 'warning')
+        return
+      }
+
+      if (showFornecedorField.value && !fornecedorSelecionado) {
+        showSnackbar('Selecione o fornecedor.', 'warning')
+        return
+      }
+
+      if (movimentoTipoSelecionado === 4) {
+        if (quantidade < 0) {
+          showSnackbar('Para ajuste, informe uma quantidade maior ou igual a zero.', 'warning')
+          return
+        }
+      } else if (!(quantidade > 0)) {
+        showSnackbar('Informe uma quantidade maior que zero.', 'warning')
+        return
+      }
+
+      const insumoOption = movimentoInsumoOptions.value.find((option) => Number(option.value) === insumoIdSelecionado)
+      const fornecedorOption = movimentoFornecedorOptions.value.find((option) => String(option.value) === String(fornecedorSelecionado))
+      const baseItem = findMovimentoBaseItem(insumoIdSelecionado, fornecedorSelecionado)
+      const fornecedorLink = getSelectedMovimentoFornecedorLink(fornecedorSelecionado)
+      const insumoLookup = movimentoInsumos.value.find((option) => Number(option.value) === insumoIdSelecionado)
+      const unidadeId = toIntId(
+        movimentoForm.value.insumoUnidadeId
+        ?? insumoOption?.unidadeId
+        ?? selectedMovimentoInsumoLookup.value?.unidadeId
+        ?? fornecedorLink?.unidadeId
+        ?? insumoLookup?.unidadeId
+        ?? baseItem?.unidadeId
+        ?? 0
+      )
+
+      movimentoItens.value = [
+        ...movimentoItens.value,
+        {
+          id: Date.now() + Math.floor(Math.random() * 1000),
+          filialId: filialIdSelecionada,
+          movimentoTipoId: movimentoTipoSelecionado,
+          filialTransferenciaId: toIntId(movimentoForm.value.filialTransferenciaId),
+          insumoId: insumoIdSelecionado,
+          insumo: insumoOption?.title || getInsumoDescricao(insumoIdSelecionado),
+          fornecedorId: showFornecedorField.value ? fornecedorSelecionado : null,
+          fornecedor: showFornecedorField.value ? (fornecedorOption?.title || clean(fornecedorSelecionado) || '-') : '-',
+          quantidade,
+          quantidadeAtual: Number(insumoLookup?.quantidadeAtual ?? 0),
+          unidadeId,
+          unidade: clean(fornecedorLink?.unidade) || clean(insumoLookup?.unidade) || clean(baseItem?.unidade) || '-',
+          valorUnitario: Number(fornecedorLink?.custo ?? insumoLookup?.custoMedio ?? baseItem?.custoMedio ?? 0),
+          custoMedio: Number(insumoLookup?.custoMedio ?? baseItem?.custoMedio ?? 0)
+        }
+      ]
+
+      movimentoForm.value.insumoId = null
+      movimentoForm.value.insumoUnidadeId = null
+      movimentoForm.value.fornecedorId = null
+      movimentoForm.value.quantidade = ''
+    }
+
+    function removeMovimentoItem(itemId) {
+      const id = Number(itemId || 0)
+      movimentoItens.value = movimentoItens.value.filter((item) => Number(item.id) !== id)
+    }
+
+    async function saveMovimentoDraft() {
+      if (!movimentoItens.value.length) {
+        showSnackbar('Adicione ao menos um item para salvar o movimento.', 'warning')
+        return
+      }
+
+      const tenantId = Number(sessionTenantId.value || 0)
+      const usuarioId = Number(sessionUserId.value || 0)
+      const filialId = toIntId(movimentoForm.value.filialId)
+      const movimentoTipoId = toIntId(movimentoForm.value.movimentoTipoId)
+
+      if (!tenantId || !usuarioId || !filialId || !movimentoTipoId) {
+        showSnackbar('Nao foi possivel identificar os dados obrigatorios para salvar o movimento.', 'warning')
+        return
+      }
+
+      const payload = {
+        id: 0,
+        tenantId,
+        filialId,
+        movimentoTipoId,
+        filialTransferenciaId: movimentoTipoId === 5
+          ? (toIntId(movimentoForm.value.filialTransferenciaId) || null)
+          : null,
+        createdAt: null,
+        createdBy: null,
+        updatedAt: null,
+        updatedBy: null,
+        itens: movimentoItens.value.map((item) => ({
+          id: 0,
+          movimentosEstoqueId: 0,
+          insumoId: Number(item.insumoId || 0),
+          fornecedorId: item.fornecedorId ? Number(item.fornecedorId) : null,
+          unidadeId: toIntId(item.unidadeId),
+          quantidade: Number(item.quantidade || 0),
+          quantidadeAtual: Number(item.quantidadeAtual || 0),
+          valorUnitario: Number(item.valorUnitario || 0)
+        }))
+      }
+
+      loadingMovimentoSave.value = true
+      try {
+        const result = await requestApi(
+          () => api.post(`/api/movimentosestoque/tenant/${tenantId}/usuario/${usuarioId}/filial/${filialId}`, payload),
+          {
+            errorMessage: 'Nao foi possivel salvar o movimento de estoque.',
+            showSuccess: true,
+            successMessage: 'Movimento de estoque salvo com sucesso.',
+            successTimeout: 3000
+          }
+        )
+
+        if (!result.ok) return
+
+        await fetchEstoquesFiliais()
+        closeMovimentoDialog()
+      } finally {
+        loadingMovimentoSave.value = false
       }
     }
 
@@ -871,6 +1210,18 @@ export default {
       const value = Number(item?.id ?? item?.Id ?? item?.estoqueStatusId ?? item?.EstoqueStatusId ?? item?.codigo ?? item?.Codigo ?? 0)
 
       if (!value) return null
+
+      const titleFromApi = clean(
+        item?.title
+        ?? item?.Title
+        ?? item?.nome
+        ?? item?.Nome
+        ?? item?.descricao
+        ?? item?.Descricao
+        ?? item?.status
+        ?? item?.Status
+        ?? ''
+      )
 
       const fallbackTitle = value === 1
         ? 'Ideal'
@@ -882,7 +1233,7 @@ export default {
 
       return {
         value,
-        title: fallbackTitle
+        title: titleFromApi || fallbackTitle
       }
     }
 
@@ -897,66 +1248,19 @@ export default {
       return []
     }
 
-    function upsertInsumoFornecedorLinks(entries) {
-      if (!Array.isArray(entries) || !entries.length) return
-
-      const keyMap = new Map()
-
-      for (const entry of [...insumoFornecedorLinks.value, ...entries]) {
-        const fornecedor = Number(entry?.fornecedorId || 0)
-        const insumo = Number(entry?.insumoId || 0)
-        if (!fornecedor || !insumo) continue
-
-        const key = `${fornecedor}-${insumo}`
-        keyMap.set(key, {
-          fornecedorId: fornecedor,
-          insumoId: insumo,
-          custo: toDecimal(entry?.custo ?? 0),
-          isActive: toBoolean(entry?.isActive ?? true)
-        })
-      }
-
-      insumoFornecedorLinks.value = [...keyMap.values()]
-    }
-
     function getFilialDescricao(value) {
       const key = Number(value || 0)
       if (!key) return '-'
+      const fromItems = items.value.find((item) => Number(item.filialId || 0) === key)
+      if (fromItems?.filial) return fromItems.filial
       return filialMap.value.get(key) || `Filial ${key}`
-    }
-
-    function getFornecedorDescricao(value) {
-      const key = Number(value || 0)
-      if (!key) return '-'
-      return fornecedorMap.value.get(key) || `Fornecedor ${key}`
     }
 
     function getInsumoDescricao(value) {
       const key = Number(value || 0)
       if (!key) return '-'
-      return insumoMap.value.get(key) || `Insumo ${key}`
-    }
-
-    function getFornecedoresByInsumo(insumo) {
-      const insumoIdValue = Number(insumo || 0)
-      if (!insumoIdValue) return []
-
-      const ids = [...new Set(
-        insumoFornecedorLinks.value
-          .filter((item) => item.insumoId === insumoIdValue)
-          .map((item) => item.fornecedorId)
-      )]
-
-      return ids
-        .map((id) => getFornecedorDescricao(id))
-        .filter((text) => text && text !== '-')
-    }
-
-    function getFornecedoresResumoByInsumo(insumo) {
-      const names = getFornecedoresByInsumo(insumo)
-      if (!names.length) return '-'
-      if (names.length <= 2) return names.join(', ')
-      return `${names.slice(0, 2).join(', ')} +${names.length - 2}`
+      const fromItems = insumoDescricaoMap.value.get(key)
+      return fromItems || `Insumo ${key}`
     }
 
     async function fetchFiliais() {
@@ -997,44 +1301,6 @@ export default {
       }
     }
 
-    async function fetchFornecedores() {
-      const tenant = sessionTenantId.value
-
-      if (!tenant) {
-        fornecedores.value = []
-        return
-      }
-
-      loadingFornecedores.value = true
-      try {
-        const result = await requestApi(
-          () => api.get(`/api/Fornecedores/tenant/${tenant}`),
-          { errorMessage: 'Nao foi possivel carregar os fornecedores.', errorColor: 'warning' }
-        )
-        if (!result.ok) {
-          fornecedores.value = []
-          return
-        }
-
-        const responseData = result.data
-        const source = Array.isArray(responseData)
-          ? responseData
-          : Array.isArray(responseData?.fornecedores)
-            ? responseData.fornecedores
-            : Array.isArray(responseData?.Fornecedores)
-              ? responseData.Fornecedores
-              : Array.isArray(responseData?.items)
-                ? responseData.items
-                : []
-
-        fornecedores.value = source
-          .map(normalizeFornecedor)
-          .filter((item) => item.value > 0)
-      } finally {
-        loadingFornecedores.value = false
-      }
-    }
-
     async function fetchEstoqueStatus() {
       const tenant = sessionTenantId.value
 
@@ -1061,105 +1327,6 @@ export default {
       } finally {
         loadingStatus.value = false
       }
-    }
-
-    function computeEstoqueStatusId(quantidadeAtualValue, estoqueMinimoValue, estoqueIdealValue) {
-      const quantidade = toDecimal(quantidadeAtualValue)
-      const minimo = toDecimal(estoqueMinimoValue)
-      const ideal = toDecimal(estoqueIdealValue)
-
-      if (quantidade > ideal) return 1
-      if (quantidade < ideal && quantidade > minimo) return 2
-      if (quantidade < minimo) return 3
-
-      if (quantidade === ideal) return 1
-      if (quantidade === minimo) return 2
-      return 2
-    }
-
-    async function fetchInsumos() {
-      const tenant = sessionTenantId.value
-
-      if (!tenant) {
-        insumos.value = []
-        return
-      }
-
-      loadingInsumos.value = true
-      try {
-        const result = await requestApi(
-          () => api.get(`/api/Insumos/tenant/${tenant}`),
-          { errorMessage: 'Nao foi possivel carregar os insumos.', errorColor: 'warning' }
-        )
-        if (!result.ok) {
-          insumos.value = []
-          return
-        }
-
-        const responseData = result.data
-        const source = Array.isArray(responseData)
-          ? responseData
-          : Array.isArray(responseData?.insumos)
-            ? responseData.insumos
-            : Array.isArray(responseData?.Insumos)
-              ? responseData.Insumos
-              : Array.isArray(responseData?.items)
-                ? responseData.items
-                : []
-
-        insumos.value = source
-          .map(normalizeInsumo)
-          .filter((item) => item.value > 0)
-      } finally {
-        loadingInsumos.value = false
-      }
-    }
-
-    async function fetchInsumosFornecedoresByFornecedor(fornecedorIdValue) {
-      const tenant = sessionTenantId.value
-      const fornecedor = toIntId(fornecedorIdValue)
-
-      if (!tenant || !fornecedor) return []
-
-      const result = await requestApi(
-        () => api.get(`/api/InsumosFornecedores/tenant/${tenant}/fornecedor/${fornecedor}`),
-        { errorMessage: 'Nao foi possivel carregar os insumos por fornecedor.', errorColor: 'warning' }
-      )
-      if (!result.ok) return []
-
-      const source = extractItemsFromResponse(result.data, ['insumosFornecedores', 'InsumosFornecedores'])
-      const normalized = source
-        .map((item) => normalizeInsumoFornecedor(item, fornecedor))
-        .filter((item) => item.fornecedorId > 0 && item.insumoId > 0)
-
-      upsertInsumoFornecedorLinks(normalized)
-      return normalized
-    }
-
-    async function preloadInsumoFornecedorLinks() {
-      const fornecedoresIds = fornecedorOptions.value
-        .map((item) => Number(item.value || 0))
-        .filter((value) => value > 0)
-
-      if (!fornecedoresIds.length) return
-
-      const requests = fornecedoresIds.map(async (fornecedor) => {
-        try {
-          const response = await api.get(`/api/InsumosFornecedores/tenant/${sessionTenantId.value}/fornecedor/${fornecedor}`)
-          const payload = response?.data ?? response
-          const data = ensureApiSuccess(payload, 'Falha ao carregar insumos por fornecedor.')
-          const source = extractItemsFromResponse(data, ['insumosFornecedores', 'InsumosFornecedores'])
-
-          return source
-            .map((item) => normalizeInsumoFornecedor(item, fornecedor))
-            .filter((item) => item.fornecedorId > 0 && item.insumoId > 0)
-        } catch (error) {
-          return []
-        }
-      })
-
-      const settled = await Promise.all(requests)
-      upsertInsumoFornecedorLinks(settled.flat())
     }
 
     async function fetchEstoquesFiliais() {
@@ -1189,208 +1356,56 @@ export default {
 
       loadingList.value = true
       try {
+        const page = Math.max(1, Number(pagination.value.page || 1))
+        const pageSize = Math.max(1, Number(pagination.value.pageSize || 20))
+
         const result = await requestApi(
-          () => api.get(`/api/EstoquesFiliais/tenant/${tenant}/filial/${filial}`),
+          () => api.get(`/api/EstoquesFiliais/tenant/${tenant}/filial/${filial}/page/${page}/size/${pageSize}`),
           { errorMessage: 'Nao foi possivel carregar os itens de estoque.' }
         )
         if (!result.ok) {
           items.value = []
+          pagination.value.totalItems = 0
+          pagination.value.totalPages = 1
           return
         }
 
-        const source = extractItemsFromResponse(result.data, ['estoquesFiliais', 'EstoquesFiliais'])
+        const responseData = result.data
+        const source = extractItemsFromResponse(responseData, ['estoquesFiliais', 'EstoquesFiliais', 'Items'])
         items.value = source.map(normalizeItem)
+
+        const responsePage = Number(responseData?.page ?? responseData?.Page ?? page)
+        const responsePageSize = Number(responseData?.pageSize ?? responseData?.PageSize ?? pageSize)
+        const responseTotalItems = Number(responseData?.totalItems ?? responseData?.TotalItems ?? source.length)
+        const fallbackTotalPages = Math.max(1, Math.ceil(responseTotalItems / Math.max(1, responsePageSize)))
+        const responseTotalPages = Number(responseData?.totalPages ?? responseData?.TotalPages ?? fallbackTotalPages)
+
+        pagination.value.page = Number.isFinite(responsePage) && responsePage > 0 ? responsePage : page
+        pagination.value.pageSize = Number.isFinite(responsePageSize) && responsePageSize > 0 ? responsePageSize : pageSize
+        pagination.value.totalItems = Number.isFinite(responseTotalItems) && responseTotalItems >= 0
+          ? responseTotalItems
+          : source.length
+        pagination.value.totalPages = Number.isFinite(responseTotalPages) && responseTotalPages > 0
+          ? responseTotalPages
+          : fallbackTotalPages
       } finally {
         loadingList.value = false
       }
-    }
-
-    async function handleSubmit() {
-      if (!canSubmitCurrentMode.value) {
-        showSnackbar(
-          editingId.value
-            ? 'Voce nao tem permissao para editar itens de estoque.'
-            : 'Voce nao tem permissao para salvar itens de estoque.',
-          'warning'
-        )
-        return
-      }
-
-      if (!form.value) return
-
-      const validationResult = await form.value.validate()
-      const isFormValid = typeof validationResult === 'boolean'
-        ? validationResult
-        : !!validationResult?.valid
-
-      const tenantIdSanitizado = Number(tenantId.value || sessionTenantId.value || 0)
-      const codigoSanitizado = Number(codigo.value || 0)
-      const filialIdSanitizado = toIntId(filialId.value)
-      const fornecedorIdSanitizado = toIntId(formFornecedorId.value)
-      const insumoIdSanitizado = toIntId(insumoId.value)
-      const quantidadeAtualSanitizada = Number(toDecimal(quantidadeAtual.value).toFixed(2))
-      const estoqueMinimoSanitizado = Number(toDecimal(estoqueMinimo.value).toFixed(2))
-      const estoqueIdealSanitizado = Number(toDecimal(estoqueIdeal.value).toFixed(2))
-      const estoqueStatusIdSanitizado = computeEstoqueStatusId(
-        quantidadeAtualSanitizada,
-        estoqueMinimoSanitizado,
-        estoqueIdealSanitizado
-      )
-
-      const endpointId = Number(editingId.value || 0)
-      const existingItem = editingId.value
-        ? items.value.find((item) => item.id === editingId.value)
-        : null
-
-      const custoMedioSanitizado = Number(toDecimal(calculatedCustoMedio.value).toFixed(2))
-
-      const hasRequiredFields = tenantIdSanitizado > 0
-        && filialIdSanitizado > 0
-        && insumoIdSanitizado > 0
-        && quantidadeAtualSanitizada >= 0
-        && estoqueMinimoSanitizado >= 0
-        && estoqueIdealSanitizado >= 0
-        && (!editingId.value || fornecedorIdSanitizado > 0)
-
-      if (!isFormValid || !hasRequiredFields) {
-        showSnackbar('Preencha os campos obrigatorios para salvar o item de estoque.', 'warning')
-        return
-      }
-
-      if (
-        editingId.value
-        && isEditingInsumoFornecedorInactive.value
-        && existingItem
-        && quantidadeAtualSanitizada > toDecimal(existingItem.quantidadeAtual ?? 0)
-      ) {
-        showSnackbar('Insumo inativo para o fornecedor selecionado: so e possivel subtrair a quantidade atual.', 'warning')
-        return
-      }
-
-      loading.value = true
-      try {
-        const nowIso = new Date().toISOString()
-
-        const payload = editingId.value
-          ? {
-            Id: endpointId,
-            TenantId: tenantIdSanitizado,
-            Codigo: codigoSanitizado || existingItem?.codigo || 0,
-            FilialId: filialIdSanitizado,
-            InsumoId: insumoIdSanitizado,
-            QuantidadeAtual: quantidadeAtualSanitizada,
-            EstoqueStatusId: estoqueStatusIdSanitizado,
-            CustoMedio: custoMedioSanitizado,
-            EstoqueMinimo: estoqueMinimoSanitizado,
-            EstoqueIdeal: estoqueIdealSanitizado,
-            CreatedAt: existingItem?.createdAt || nowIso,
-            CreatedBy: (existingItem?.createdBy ?? sessionUserId.value) || null,
-            UpdatedAt: nowIso,
-            UpdatedBy: sessionUserId.value || null,
-            DeletedAt: existingItem?.deletedAt ?? null,
-            DeletedBy: existingItem?.deletedBy ?? null,
-            IsActive: isActive.value,
-            Deleted: existingItem?.deleted ?? false
-          }
-          : {
-            Id: 0,
-            TenantId: tenantIdSanitizado,
-            Codigo: codigoSanitizado || 0,
-            FilialId: filialIdSanitizado,
-            InsumoId: insumoIdSanitizado,
-            QuantidadeAtual: quantidadeAtualSanitizada,
-            EstoqueStatusId: estoqueStatusIdSanitizado,
-            CustoMedio: custoMedioSanitizado,
-            EstoqueMinimo: estoqueMinimoSanitizado,
-            EstoqueIdeal: estoqueIdealSanitizado,
-            CreatedAt: nowIso,
-            CreatedBy: sessionUserId.value || null,
-            UpdatedAt: null,
-            UpdatedBy: null,
-            DeletedAt: null,
-            DeletedBy: null,
-            IsActive: isActive.value,
-            Deleted: false
-          }
-
-        const saveResult = editingId.value
-          ? await requestApi(
-            () => api.put(
-              `/api/EstoquesFiliais/tenant/${tenantIdSanitizado}/id/${endpointId}/filial/${filialIdSanitizado}`,
-              payload
-            ),
-            {
-              errorMessage: 'Nao foi possivel atualizar o item de estoque no backend.',
-              showSuccess: true,
-              successMessage: 'Item de estoque atualizado com sucesso!'
-            }
-          )
-          : await requestApi(
-            () => api.post(
-              `/api/EstoquesFiliais/tenant/${tenantIdSanitizado}/id/0/filial/${filialIdSanitizado}`,
-              payload
-            ),
-            {
-              errorMessage: 'Nao foi possivel salvar o item de estoque no backend.',
-              showSuccess: true,
-              successMessage: 'Item de estoque salvo com sucesso!'
-            }
-          )
-
-        if (!saveResult.ok) return
-
-        filters.value.filialId = filialIdSanitizado
-        await fetchEstoquesFiliais()
-        emit('saved', payload)
-        closeFormDialog()
-      } catch (error) {
-        console.error(error)
-        showSnackbar('Nao foi possivel concluir a operacao de salvar item de estoque.', 'error')
-      } finally {
-        loading.value = false
-      }
-    }
-
-    function clearForm() {
-      id.value = ''
-      tenantId.value = sessionTenantId.value ? String(sessionTenantId.value) : ''
-      codigo.value = ''
-      filialId.value = toIntId(filters.value.filialId) || loggedUserFilialId.value || null
-      formFornecedorId.value = null
-      insumoId.value = null
-      quantidadeAtual.value = ''
-      custoMedioEndpoint.value = 0
-      estoqueMinimo.value = ''
-      estoqueIdeal.value = ''
-      createdAt.value = null
-      createdBy.value = ''
-      updatedAt.value = null
-      updatedBy.value = ''
-      isActive.value = true
-      editingId.value = null
-      if (form.value) form.value.resetValidation()
     }
 
     function onFilterFilialChanged(value) {
       if (!canViewOtherFiliais.value) {
         const filialPermitida = loggedUserFilialId.value || toIntId(filters.value.filialId)
         filters.value.filialId = filialPermitida || null
+        pagination.value.page = 1
         fetchEstoquesFiliais()
         return
       }
 
       const filialSanitizada = toIntId(value)
       filters.value.filialId = filialSanitizada || null
+      pagination.value.page = 1
       fetchEstoquesFiliais()
-    }
-
-    async function onFilterInsumoChanged(value) {
-      const insumoSanitizado = toIntId(value)
-      filters.value.insumoId = insumoSanitizado || null
-
-      if (insumoSanitizado && !insumoFornecedorLinks.value.length) {
-        await preloadInsumoFornecedorLinks()
-      }
     }
 
     function onFilterStatusChanged(value) {
@@ -1398,112 +1413,36 @@ export default {
       filters.value.estoqueStatusId = statusSanitizado || null
     }
 
-    async function onFormFornecedorChanged(value) {
-      const fornecedorSanitizado = toIntId(value)
-      formFornecedorId.value = fornecedorSanitizado || null
-
-      if (fornecedorSanitizado) {
-        await fetchInsumosFornecedoresByFornecedor(fornecedorSanitizado)
-      }
-
-      if (isEditing.value) {
-        const insumoAtual = toIntId(insumoId.value) || toIntId(editingOriginalItem.value?.insumoId)
-        const link = insumoFornecedorLinks.value.find((item) => {
-          return item.fornecedorId === fornecedorSanitizado && item.insumoId === insumoAtual
-        })
-
-        if (link && !link.isActive) {
-          showSnackbar('O insumo esta inativo para o fornecedor selecionado. So sera possivel subtrair a quantidade.', 'warning')
-        }
-
-        return
-      }
-
-      const selectedInsumo = toIntId(insumoId.value)
-      if (!selectedInsumo) return
-
-      const allowed = filteredFormInsumoOptions.value.some((item) => Number(item.value) === selectedInsumo)
-      if (!allowed) {
-        insumoId.value = null
-      }
+    function onPageChanged(value) {
+      const page = Number(value || 1)
+      pagination.value.page = page > 0 ? page : 1
+      fetchEstoquesFiliais()
     }
 
-    async function onFormInsumoChanged(value) {
-      if (!isFornecedorSelected.value) {
-        insumoId.value = null
-        showSnackbar('Selecione um fornecedor antes de escolher o insumo.', 'warning', 3000)
-        return
-      }
-
-      insumoId.value = toIntId(value) || null
-
-      if (insumoId.value && !insumoFornecedorLinks.value.length) {
-        await preloadInsumoFornecedorLinks()
-      }
+    function onPageSizeChanged(value) {
+      const pageSize = Number(value || pagination.value.pageSize)
+      pagination.value.pageSize = pageSize > 0 ? pageSize : 20
+      pagination.value.page = 1
+      fetchEstoquesFiliais()
     }
 
-    function onQuantidadeAtualInput(value) {
-      quantidadeAtual.value = formatDecimalTyping(value)
+    function canDeleteEstoqueItem(item) {
+      return Number(toDecimal(item?.quantidadeAtual ?? 0)) === 0
     }
 
-    function onEstoqueMinimoInput(value) {
-      estoqueMinimo.value = formatDecimalTyping(value)
-    }
-
-    function onEstoqueIdealInput(value) {
-      estoqueIdeal.value = formatDecimalTyping(value)
-    }
-
-    function closeFormDialog() {
-      isFormDialogOpen.value = false
-      clearForm()
-    }
-
-    function openCreateDialog() {
-      if (!canSave.value) return
-      clearForm()
-      isFormDialogOpen.value = true
-    }
-
-    async function editItem(item) {
-      if (!canEdit.value) {
-        showSnackbar('Voce nao tem permissao para editar itens de estoque.', 'warning')
-        return
-      }
-
-      if (!insumos.value.length) {
-        await fetchInsumos()
-      }
-
-      if (!insumoFornecedorLinks.value.length) {
-        await preloadInsumoFornecedorLinks()
-      }
-
-      formFornecedorId.value = null
-
-      editingId.value = item.id
-      id.value = String(item.id)
-      tenantId.value = String(item.tenantId)
-      codigo.value = item.codigo ? String(item.codigo) : ''
-      filialId.value = item.filialId || null
-      insumoId.value = item.insumoId || null
-      quantidadeAtual.value = formatDecimalToPtBr(item.quantidadeAtual || 0)
-      custoMedioEndpoint.value = Number(item.custoMedio || 0)
-      estoqueMinimo.value = formatDecimalToPtBr(item.estoqueMinimo || 0)
-      estoqueIdeal.value = formatDecimalToPtBr(item.estoqueIdeal || 0)
-      createdAt.value = item.createdAt
-      createdBy.value = item.createdBy ? String(item.createdBy) : ''
-      updatedAt.value = item.updatedAt
-      updatedBy.value = item.updatedBy ? String(item.updatedBy) : ''
-      isActive.value = item.isActive
-      isFormDialogOpen.value = true
-    }
-
-    function openDeleteDialog(itemId, itemTenantId) {
+    function openDeleteDialog(item) {
       if (!canDelete.value) {
         showSnackbar('Voce nao tem permissao para excluir itens de estoque.', 'warning')
         return
       }
+
+      if (!canDeleteEstoqueItem(item)) {
+        showSnackbar('Exclusao permitida apenas para itens com estoque zerado.', 'warning')
+        return
+      }
+
+      const itemId = Number(item?.id || 0)
+      const itemTenantId = Number(item?.tenantId || 0)
 
       pendingDeleteId.value = Number(itemId || 0)
       pendingDeleteTenantId.value = Number(itemTenantId || sessionTenantId.value || 0)
@@ -1550,7 +1489,6 @@ export default {
         return
       }
 
-      loading.value = true
       try {
         const result = await requestApi(
           () => api.delete(`/api/EstoquesFiliais/tenant/${tenantIdForDelete}/id/${itemIdForDelete}/user/${usuarioIdForDelete}`),
@@ -1564,22 +1502,19 @@ export default {
         if (!result.ok) return
 
         await fetchEstoquesFiliais()
-        if (editingId.value === itemIdForDelete) clearForm()
       } catch (error) {
         console.error(error)
         showSnackbar('Nao foi possivel concluir a operacao de exclusao do item de estoque.', 'error')
-      } finally {
-        loading.value = false
       }
     }
 
     const filteredAndSortedItems = computed(() => {
-      const insumoFilter = toIntId(filters.value.insumoId)
+      const insumoTermo = clean(filters.value.insumoTermo).toLowerCase()
       const statusFilter = toIntId(filters.value.estoqueStatusId)
 
       const filtered = items.value.filter((item) => {
-        const itemInsumo = Number(item.insumoId || 0)
-        const insumoOk = !insumoFilter || itemInsumo === insumoFilter
+        const insumoLabel = getInsumoDescricao(item.insumoId).toLowerCase()
+        const insumoOk = !insumoTermo || insumoLabel.includes(insumoTermo)
         const itemStatus = Number(item.estoqueStatusId || 0)
         const statusOk = !statusFilter || itemStatus === statusFilter
 
@@ -1598,7 +1533,15 @@ export default {
           return (Number(a.isActive) - Number(b.isActive)) * dir
         }
 
-        if (['id', 'tenantId', 'codigo', 'filialId', 'insumoId', 'estoqueStatusId', 'quantidadeAtual', 'custoTotal', 'custoMedio', 'estoqueMinimo', 'estoqueIdeal'].includes(key)) {
+        if (key === 'insumoId') {
+          return getInsumoDescricao(a.insumoId).localeCompare(getInsumoDescricao(b.insumoId), 'pt-BR') * dir
+        }
+
+        if (key === 'unidade') {
+          return String(a.unidade || '').localeCompare(String(b.unidade || ''), 'pt-BR') * dir
+        }
+
+        if (['id', 'tenantId', 'codigo', 'filialId', 'estoqueStatusId', 'quantidadeAtual', 'custoTotal', 'custoMedio', 'estoqueMinimo', 'estoqueIdeal'].includes(key)) {
           return (Number(a[key] || 0) - Number(b[key] || 0)) * dir
         }
 
@@ -1642,12 +1585,14 @@ export default {
 
     function getEstoqueStatusLabel(statusId) {
       const key = Number(statusId || 0)
+      const fromApi = estoqueStatusOptions.value.find((item) => Number(item.value) === key)
+      if (fromApi?.title) return fromApi.title
+
       if (key === 1) return 'Ideal'
       if (key === 2) return 'Atencao'
       if (key === 3) return 'Critico'
 
-      const fromApi = estoqueStatusOptions.value.find((item) => Number(item.value) === key)
-      return fromApi?.title || '-'
+      return '-'
     }
 
     function getEstoqueStatusColor(statusId) {
@@ -1672,12 +1617,8 @@ export default {
     }
 
     onMounted(async () => {
-      clearForm()
       await fetchFiliais()
-      await fetchFornecedores()
-      await fetchInsumos()
       await fetchEstoqueStatus()
-      await preloadInsumoFornecedorLinks()
 
       const defaultFilialId = canViewOtherFiliais.value
         ? resolveDefaultFilialId()
@@ -1691,88 +1632,62 @@ export default {
     })
 
     return {
-      form,
-      valid,
-      loading,
       loadingDelete,
       loadingList,
       loadingFiliais,
-      loadingFornecedores,
-      loadingInsumos,
       loadingStatus,
+      loadingMovimentoTipos,
+      loadingMovimentoInsumos,
+      loadingMovimentoFornecedores,
+      loadingMovimentoSave,
+      canCreateMovimento,
       canViewOtherFiliais,
+      showFornecedorField,
+      isMovimentoTipoSelected,
       isDeleteDialogOpen,
+      isMovimentoDialogOpen,
       snackbar,
-      codigo,
       filialId,
-      formFornecedorId,
-      insumoId,
-      quantidadeAtual,
-      estoqueMinimo,
-      estoqueIdeal,
-      createdAt,
-      createdBy,
-      updatedAt,
-      updatedBy,
-      isActive,
-      editingId,
       items,
       filters,
+      movimentoForm,
+      movimentoItens,
+      pagination,
+      paginationSummary,
+      pageSizeOptions,
       filialOptions,
-      fornecedorOptions,
       estoqueStatusOptions,
-      formFornecedorOptions,
-      insumoOptions,
-      allInsumoOptions,
-      filteredFormInsumoOptions,
-      insumoFieldOptions,
-      isEditing,
-      isFornecedorSelected,
-      formFornecedorRules,
-      currentInsumoUnitCost,
-      calculatedCustoMedio,
-      displayedCustoMedio,
-      displayedCustoUnitario,
-      displayedCustoTotal,
-      custoMedioHelperText,
+      movimentoTipoOptions,
+      movimentoInsumoOptions,
+      movimentoFornecedorOptions,
+      movimentoFilialTransferenciaOptions,
+      selectedMovimentoInsumoQuantidadeLabel,
       onFilterFilialChanged,
-      onFilterInsumoChanged,
       onFilterStatusChanged,
-      onFormFornecedorChanged,
-      onFormInsumoChanged,
-      onQuantidadeAtualInput,
-      onEstoqueMinimoInput,
-      onEstoqueIdealInput,
+      onPageChanged,
+      onPageSizeChanged,
+      openMovimentoDialog,
+      closeMovimentoDialog,
+      onMovimentoFilialChanged,
+      onMovimentoTipoChanged,
+      onMovimentoInsumoChanged,
+      addMovimentoItem,
+      removeMovimentoItem,
+      saveMovimentoDraft,
+      canDeleteEstoqueItem,
       canRead,
       canSave,
       canEdit,
       canDelete,
-      canSubmitCurrentMode,
-      isFormDialogOpen,
-      formDialogTitle,
-      submitButtonLabel,
       filteredAndSortedItems,
-      codigoRules,
-      filialIdRules,
-      insumoIdRules,
-      quantidadeAtualRules,
-      estoqueMinimoRules,
-      estoqueIdealRules,
       toIntId,
       fetchEstoquesFiliais,
-      handleSubmit,
-      clearForm,
-      closeFormDialog,
-      openCreateDialog,
       openDeleteDialog,
       confirmDeleteItem,
       cancelDeleteItem,
-      editItem,
       deleteItem,
       getFilialDescricao,
-      getFornecedorDescricao,
       getInsumoDescricao,
-      getFornecedoresResumoByInsumo,
       setSort,
       sortIndicator,
       formatDate,
@@ -1795,57 +1710,27 @@ export default {
   font-weight: 700;
 }
 
-.actions-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 8px;
-}
-
 .toolbar-row {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
 }
 
-.top-switch-row {
-  display: flex;
-  justify-content: flex-end;
-  margin-bottom: 4px;
-}
-
-.dialog-title {
+.section-title {
   color: var(--primary);
   font-weight: 700;
+  margin-bottom: 8px;
 }
 
-.custo-card {
-  border: 1px solid rgba(16, 38, 71, 0.15);
-  background: rgba(16, 38, 71, 0.04);
-  border-radius: 10px;
-  min-height: 100%;
-  padding: 12px;
+.movement-actions {
   display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 2px;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
-.custo-label {
+.stock-quantity-label {
   color: var(--muted);
-  font-size: 12px;
-}
-
-.custo-value {
-  color: var(--primary);
-  font-weight: 800;
-  font-size: 24px;
-  line-height: 1.2;
-}
-
-.custo-helper {
-  color: var(--muted);
-  font-size: 12px;
+  font-size: 14px;
 }
 
 .table-wrap {
@@ -1885,28 +1770,6 @@ export default {
   margin-bottom: 4px;
 }
 
-.audit-line {
-  min-height: 24px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  color: var(--muted);
-  padding: 4px 2px;
-  font-size: 12px;
-  line-height: 1.2;
-}
-
-.audit-row {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 14px;
-  flex-wrap: nowrap;
-  overflow-x: auto;
-  text-align: center;
-}
-
 .action-buttons {
   display: flex;
   flex-wrap: wrap;
@@ -1933,6 +1796,30 @@ export default {
   display: none;
 }
 
+.pagination-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.pagination-summary {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.pagination-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.page-size-select {
+  min-width: 170px;
+}
+
 @media (max-width: 600px) {
   .toolbar-row {
     flex-direction: column;
@@ -1943,11 +1830,7 @@ export default {
     min-height: 44px;
   }
 
-  .actions-row {
-    flex-direction: column;
-  }
-
-  .actions-row .v-btn {
+  .movement-actions .v-btn {
     width: 100%;
     min-height: 44px;
   }
@@ -1964,9 +1847,17 @@ export default {
     display: block;
   }
 
-  .audit-row {
-    flex-wrap: wrap;
-    gap: 8px;
+  .pagination-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .pagination-controls {
+    justify-content: space-between;
+  }
+
+  .page-size-select {
+    min-width: 100%;
   }
 }
 </style>

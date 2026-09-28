@@ -4,17 +4,76 @@ import api from './axios'
 import { decodeJwtPayload, hasPermission, hasScreenAccess } from '@/helpers'
 import { ensureApiSuccess, extractApiErrorMessage } from '@/helpers'
 
+function toBoolean(value) {
+  if (typeof value === 'boolean') return value
+  if (typeof value === 'number') return value === 1
+  if (typeof value === 'string') {
+    const normalized = value.trim().toLowerCase()
+    return normalized === 'true' || normalized === '1'
+  }
+  return false
+}
+
+function claimValue(claims, ...keys) {
+  if (!claims) return undefined
+  for (const key of keys) {
+    if (Object.prototype.hasOwnProperty.call(claims, key)) {
+      return claims[key]
+    }
+  }
+  return undefined
+}
+
+function safeParseJson(value) {
+  if (!value || typeof value !== 'string') return null
+  try {
+    return JSON.parse(value)
+  } catch {
+    return null
+  }
+}
+
+function getStoredUser() {
+  return safeParseJson(localStorage.getItem('user'))
+}
+
+function getStoredPermissionClaims() {
+  const token = localStorage.getItem('permissionsToken') || localStorage.getItem('token') || ''
+  return decodeJwtPayload(token)
+}
+
 export const useAuthStore = defineStore('auth', {
   state: () => ({
-    user: localStorage.getItem('user') ? JSON.parse(localStorage.getItem('user')) : null,
+    user: getStoredUser(),
     Token: localStorage.getItem('token') || null,
-    permissionClaims: decodeJwtPayload(localStorage.getItem('permissionsToken') || localStorage.getItem('token') || '')
+    permissionClaims: getStoredPermissionClaims()
   }),
   getters: {
     isAuthenticated: (state) => !!state.user,
-    tenantId: (state) => (state.user ? (state.user.tenantId ?? state.user.TenantId ?? null) : null)
+    tenantId: (state) => (state.user ? (state.user.tenantId ?? state.user.TenantId ?? null) : null),
+    canViewOtherFiliais: (state) => toBoolean(
+      claimValue(state.permissionClaims, 'VerFiliais', 'verFiliais', 'verfiliais')
+      ?? false
+    ),
+    canApproveStockMove: (state) => toBoolean(
+      claimValue(state.permissionClaims, 'AprovaES', 'aprovaES', 'aprovaes')
+      ?? false
+    ),
+    canApproveOC: (state) => toBoolean(
+      claimValue(state.permissionClaims, 'AprovaOC', 'aprovaOC', 'aprovaoc')
+      ?? false
+    ),
+    canApproveOE: (state) => toBoolean(
+      claimValue(state.permissionClaims, 'AprovaOE', 'aprovaOE', 'aprovaoe')
+      ?? false
+    )
   },
   actions: {
+    bootstrapSession() {
+      this.user = getStoredUser()
+      this.Token = localStorage.getItem('token') || null
+      this.permissionClaims = getStoredPermissionClaims()
+    },
     async getcsrfToken() {
       try {
         const { data } = await api.get('/api/Usuarios/chupabatata')
@@ -63,7 +122,8 @@ export const useAuthStore = defineStore('auth', {
       }
     },
     setPermissionsFromToken(token) {
-      this.permissionClaims = decodeJwtPayload(token || '')
+      const claims = decodeJwtPayload(token || '')
+      this.permissionClaims = claims
 
       if (token) {
         localStorage.setItem('permissionsToken', token)
