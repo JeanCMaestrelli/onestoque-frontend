@@ -81,6 +81,30 @@
                 />
               </v-col>
 
+              <v-col cols="12" md="3">
+                <v-text-field
+                  v-model="estoqueMinimo"
+                  @update:model-value="onEstoqueMinimoInput"
+                  label="Estoque minimo"
+                  :rules="estoqueMinimoRules"
+                  inputmode="numeric"
+                  density="comfortable"
+                  variant="outlined"
+                />
+              </v-col>
+
+              <v-col cols="12" md="3">
+                <v-text-field
+                  v-model="estoqueIdeal"
+                  @update:model-value="onEstoqueIdealInput"
+                  label="Estoque ideal"
+                  :rules="estoqueIdealRules"
+                  inputmode="numeric"
+                  density="comfortable"
+                  variant="outlined"
+                />
+              </v-col>
+
               <v-col cols="12">
                 <div class="audit-row">
                   <div class="audit-line"><strong>Criado em:</strong> <span>{{ formatDate(createdAt) }}</span></div>
@@ -181,6 +205,8 @@
                 <th @click="setSort('codigo')" class="sortable-col" role="button">Codigo {{ sortIndicator('codigo') }}</th>
                 <th @click="setSort('nome')" class="sortable-col" role="button">Nome {{ sortIndicator('nome') }}</th>
                 <th @click="setSort('unidadeMedidaId')" class="sortable-col" role="button">Unidade {{ sortIndicator('unidadeMedidaId') }}</th>
+                <th @click="setSort('estoqueMinimo')" class="sortable-col" role="button">Estoque minimo {{ sortIndicator('estoqueMinimo') }}</th>
+                <th @click="setSort('estoqueIdeal')" class="sortable-col" role="button">Estoque ideal {{ sortIndicator('estoqueIdeal') }}</th>
                 <th @click="setSort('isActive')" class="sortable-col" role="button">Ativo {{ sortIndicator('isActive') }}</th>
                 <th @click="setSort('createdAt')" class="sortable-col" role="button">Criado em {{ sortIndicator('createdAt') }}</th>
                 <th>Acoes</th>
@@ -193,6 +219,8 @@
                 <td>{{ item.codigo }}</td>
                 <td>{{ item.nome || '-' }}</td>
                 <td>{{ getUnidadeDescricao(item.unidadeMedidaId) }}</td>
+                <td>{{ formatDecimalValue(item.estoqueMinimo) }}</td>
+                <td>{{ formatDecimalValue(item.estoqueIdeal) }}</td>
                 <td>
                   <v-chip size="small" :color="item.isActive ? 'success' : 'warning'" variant="tonal">
                     {{ item.isActive ? 'Ativo' : 'Inativo' }}
@@ -226,7 +254,7 @@
               </tr>
 
               <tr v-if="!filteredAndSortedInsumos.length">
-                <td colspan="8" class="empty-cell">Nenhum insumo encontrado com os filtros atuais.</td>
+                <td colspan="10" class="empty-cell">Nenhum insumo encontrado com os filtros atuais.</td>
               </tr>
             </tbody>
           </v-table>
@@ -244,6 +272,8 @@
                   <div class="mobile-line"><strong>Tenant:</strong> {{ item.tenantId }}</div>
                   <div class="mobile-line"><strong>Codigo:</strong> {{ item.codigo }}</div>
                   <div class="mobile-line"><strong>Unidade:</strong> {{ getUnidadeDescricao(item.unidadeMedidaId) }}</div>
+                  <div class="mobile-line"><strong>Estoque minimo:</strong> {{ formatDecimalValue(item.estoqueMinimo) }}</div>
+                  <div class="mobile-line"><strong>Estoque ideal:</strong> {{ formatDecimalValue(item.estoqueIdeal) }}</div>
                   <div class="mobile-line"><strong>Status:</strong> {{ item.isActive ? 'Ativo' : 'Inativo' }}</div>
                   <div class="mobile-line"><strong>Criado em:</strong> {{ formatDate(item.createdAt) }}</div>
                   <div class="action-buttons mt-2">
@@ -308,6 +338,39 @@ function toNullableInt(value) {
   return Number.isFinite(parsed) ? parsed : null
 }
 
+function toDecimal(value) {
+  if (typeof value === 'number') return Number.isFinite(value) ? value : 0
+
+  const raw = clean(value)
+  if (!raw) return 0
+
+  const normalized = raw.includes(',')
+    ? raw.replace(/\./g, '').replace(',', '.')
+    : raw
+
+  const parsed = Number(normalized)
+  return Number.isFinite(parsed) ? parsed : 0
+}
+
+function formatDecimalToPtBr(value) {
+  const decimal = toDecimal(value)
+  const [integerPart, decimalPart] = decimal.toFixed(2).split('.')
+  const integerFormatted = integerPart.replace(/\B(?=(\d{3})+(?!\d))/g, '.')
+  return `${integerFormatted},${decimalPart}`
+}
+
+function formatDecimalTyping(value) {
+  const digits = String(value ?? '').replace(/\D/g, '')
+  if (!digits) return ''
+
+  const cents = digits.slice(-2).padStart(2, '0')
+  const integerRaw = digits.slice(0, -2) || '0'
+  const integerNormalized = integerRaw.replace(/^0+(?=\d)/, '') || '0'
+  const integerFormatted = integerNormalized.replace(/\B(?=(\d{3})+(?!\d))/g, '.')
+
+  return `${integerFormatted},${cents}`
+}
+
 export default {
   name: 'InsumosForm',
   emits: ['saved'],
@@ -338,6 +401,8 @@ export default {
     const codigo = ref('')
     const nome = ref('')
     const unidadeMedidaId = ref(null)
+    const estoqueMinimo = ref('')
+    const estoqueIdeal = ref('')
     const createdAt = ref(null)
     const createdBy = ref('')
     const updatedAt = ref(null)
@@ -377,6 +442,18 @@ export default {
       (v) => Number(v) > 0 || 'Unidade de medida e obrigatoria'
     ]
 
+    const estoqueMinimoRules = [
+      (v) => !!clean(v) || 'Estoque minimo e obrigatorio',
+      (v) => toDecimal(v) > 0 || 'Estoque minimo deve ser maior que zero',
+      (v) => !clean(v) || !clean(estoqueIdeal.value) || toDecimal(v) < toDecimal(estoqueIdeal.value) || 'Estoque minimo deve ser menor que o estoque ideal'
+    ]
+
+    const estoqueIdealRules = [
+      (v) => !!clean(v) || 'Estoque ideal e obrigatorio',
+      (v) => toDecimal(v) > 0 || 'Estoque ideal deve ser maior que zero',
+      (v) => !clean(v) || !clean(estoqueMinimo.value) || toDecimal(v) > toDecimal(estoqueMinimo.value) || 'Estoque ideal deve ser maior que o estoque minimo'
+    ]
+
     function showSnackbar(text, color = 'error', timeout = 4000) {
       snackbar.value = {
         show: true,
@@ -406,6 +483,8 @@ export default {
         codigo: Number(item?.codigo ?? item?.Codigo ?? 0),
         nome: clean(item?.nome ?? item?.Nome ?? ''),
         unidadeMedidaId: Number(item?.unidadeMedidaId ?? item?.UnidadeMedidaId ?? 0),
+        estoqueMinimo: toDecimal(item?.estoqueMinimo ?? item?.EstoqueMinimo ?? 0),
+        estoqueIdeal: toDecimal(item?.estoqueIdeal ?? item?.EstoqueIdeal ?? 0),
         createdAt: item?.createdAt ?? item?.CreatedAt ?? null,
         createdBy: toNullableInt(item?.createdBy ?? item?.CreatedBy),
         updatedAt: item?.updatedAt ?? item?.UpdatedAt ?? null,
@@ -520,10 +599,19 @@ export default {
       const codigoSanitizado = Number(codigo.value || 0)
       const nomeSanitizado = clean(nome.value)
       const unidadeMedidaIdSanitizado = Number(unidadeMedidaId.value || 0)
+      const estoqueMinimoInformado = !!clean(estoqueMinimo.value)
+      const estoqueIdealInformado = !!clean(estoqueIdeal.value)
+      const estoqueMinimoSanitizado = Number(toDecimal(estoqueMinimo.value).toFixed(2))
+      const estoqueIdealSanitizado = Number(toDecimal(estoqueIdeal.value).toFixed(2))
 
       const hasRequiredFields = tenantIdSanitizado > 0
         && !!nomeSanitizado
         && unidadeMedidaIdSanitizado > 0
+        && estoqueMinimoInformado
+        && estoqueIdealInformado
+        && estoqueMinimoSanitizado > 0
+        && estoqueIdealSanitizado > 0
+        && estoqueMinimoSanitizado < estoqueIdealSanitizado
 
       if (!isFormValid || !hasRequiredFields) {
         showSnackbar('Preencha os campos obrigatorios para salvar o insumo.', 'warning')
@@ -543,6 +631,8 @@ export default {
           codigo: codigoSanitizado || existingItem?.codigo || 0,
           nome: nomeSanitizado,
           unidadeMedidaId: unidadeMedidaIdSanitizado,
+          estoqueMinimo: estoqueMinimoSanitizado,
+          estoqueIdeal: estoqueIdealSanitizado,
           createdAt: existingItem?.createdAt || nowIso,
           createdBy: existingItem?.createdBy || sessionUserId.value || null,
           updatedAt: nowIso,
@@ -590,6 +680,8 @@ export default {
       codigo.value = ''
       nome.value = ''
       unidadeMedidaId.value = null
+      estoqueMinimo.value = ''
+      estoqueIdeal.value = ''
       createdAt.value = null
       createdBy.value = ''
       updatedAt.value = null
@@ -610,6 +702,14 @@ export default {
       isFormDialogOpen.value = true
     }
 
+    function onEstoqueMinimoInput(value) {
+      estoqueMinimo.value = formatDecimalTyping(value)
+    }
+
+    function onEstoqueIdealInput(value) {
+      estoqueIdeal.value = formatDecimalTyping(value)
+    }
+
     function editInsumo(item) {
       if (!canEdit.value) {
         showSnackbar('Voce nao tem permissao para editar insumos.', 'warning')
@@ -622,6 +722,8 @@ export default {
       codigo.value = item.codigo ? String(item.codigo) : ''
       nome.value = item.nome
       unidadeMedidaId.value = item.unidadeMedidaId || null
+      estoqueMinimo.value = formatDecimalToPtBr(item.estoqueMinimo || 0)
+      estoqueIdeal.value = formatDecimalToPtBr(item.estoqueIdeal || 0)
       createdAt.value = item.createdAt
       createdBy.value = item.createdBy ? String(item.createdBy) : ''
       updatedAt.value = item.updatedAt
@@ -727,7 +829,7 @@ export default {
           return (Number(a.isActive) - Number(b.isActive)) * dir
         }
 
-        if (['id', 'tenantId', 'codigo', 'unidadeMedidaId'].includes(key)) {
+        if (['id', 'tenantId', 'codigo', 'unidadeMedidaId', 'estoqueMinimo', 'estoqueIdeal'].includes(key)) {
           return (Number(a[key] || 0) - Number(b[key] || 0)) * dir
         }
 
@@ -755,6 +857,10 @@ export default {
       return new Date(value).toLocaleDateString('pt-BR')
     }
 
+    function formatDecimalValue(value) {
+      return formatDecimalToPtBr(value || 0)
+    }
+
     onMounted(async () => {
       clearForm()
       await fetchUnidadesMedida()
@@ -773,6 +879,8 @@ export default {
       codigo,
       nome,
       unidadeMedidaId,
+      estoqueMinimo,
+      estoqueIdeal,
       createdAt,
       createdBy,
       updatedAt,
@@ -794,6 +902,10 @@ export default {
       codigoRules,
       nomeRules,
       unidadeMedidaIdRules,
+      estoqueMinimoRules,
+      estoqueIdealRules,
+      onEstoqueMinimoInput,
+      onEstoqueIdealInput,
       fetchInsumos,
       handleSubmit,
       clearForm,
@@ -807,7 +919,8 @@ export default {
       getUnidadeDescricao,
       setSort,
       sortIndicator,
-      formatDate
+      formatDate,
+      formatDecimalValue
     }
   }
 }

@@ -43,7 +43,7 @@
           @click="drawer = !drawer"
           aria-label="Abrir menu lateral"
         />
-        <v-toolbar-title class="topbar-title">Home</v-toolbar-title>
+        <v-toolbar-title class="topbar-title">OnEstoque</v-toolbar-title>
       </v-app-bar>
 
       <v-main class="main-content">
