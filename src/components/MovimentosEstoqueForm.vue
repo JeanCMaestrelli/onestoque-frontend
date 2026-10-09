@@ -95,8 +95,12 @@
                     <span class="sort-icon">{{ getSortIcon('codigo') }}</span>
                   </th>
                   <th class="sortable-header" @click="toggleSort('movimentoTipo')">
-                    <span>Tipo de movimento</span>
+                    <span>Tipo movimento</span>
                     <span class="sort-icon">{{ getSortIcon('movimentoTipo') }}</span>
+                  </th>
+                  <th class="sortable-header" @click="toggleSort('filialOrigemDestino')">
+                    <span>Filial origem/destino</span>
+                    <span class="sort-icon">{{ getSortIcon('filialOrigemDestino') }}</span>
                   </th>
                   <th class="sortable-header" @click="toggleSort('status')">
                     <span>Status</span>
@@ -118,10 +122,6 @@
                     <span>Aprovador</span>
                     <span class="sort-icon">{{ getSortIcon('usrAprov') }}</span>
                   </th>
-                  <th class="sortable-header" @click="toggleSort('filialOrigemDestino')">
-                    <span>Filial transferencia</span>
-                    <span class="sort-icon">{{ getSortIcon('filialOrigemDestino') }}</span>
-                  </th>
                   <th class="sortable-header" @click="toggleSort('acoes')">
                     <span>Acoes</span>
                     <span class="sort-icon">{{ getSortIcon('acoes') }}</span>
@@ -134,6 +134,7 @@
                     <td>{{ movimento.id }}</td>
                     <td>{{ formatCodigoMovimento(movimento.codigo) }}</td>
                     <td>{{ movimento.movimentoTipo || `Tipo ${movimento.movimentoTipoId || '-'}` }}</td>
+                    <td>{{ movimento.filialOrigemDestino || '-' }}</td>
                     <td>
                       <v-chip
                         size="small"
@@ -147,7 +148,6 @@
                     <td>{{ movimento.usrCriacao || '-' }}</td>
                     <td>{{ formatDate(movimento.updatedAt) }}</td>
                     <td>{{ movimento.usrAprov || '-' }}</td>
-                    <td>{{ movimento.filialOrigemDestino || '-' }}</td>
                     <td>
                       <div class="action-buttons action-buttons-compact" @click.stop>
                         <v-btn
@@ -246,7 +246,8 @@
                   </v-card-title>
                   <v-card-text>
                     <div class="mobile-line"><strong>Id:</strong> {{ movimento.id }}</div>
-                    <div class="mobile-line"><strong>Tipo:</strong> {{ movimento.movimentoTipo || `Tipo ${movimento.movimentoTipoId || '-'}` }}</div>
+                    <div class="mobile-line"><strong>Tipo movimento:</strong> {{ movimento.movimentoTipo || `Tipo ${movimento.movimentoTipoId || '-'}` }}</div>
+                    <div class="mobile-line"><strong>Filial origem/destino:</strong> {{ movimento.filialOrigemDestino || '-' }}</div>
                     <div class="mobile-line">
                       <strong>Status:</strong>
                       <v-chip
@@ -261,8 +262,6 @@
                     <div class="mobile-line"><strong>Criado por:</strong> {{ movimento.usrCriacao || '-' }}</div>
                     <div class="mobile-line"><strong>Aprovado em:</strong> {{ formatDate(movimento.updatedAt) }}</div>
                     <div class="mobile-line"><strong>Aprovador:</strong> {{ movimento.usrAprov || '-' }}</div>
-                    <div class="mobile-line"><strong>Filial transferencia:</strong> {{ movimento.filialOrigemDestino || '-' }}</div>
-
                     <div class="action-buttons action-buttons-compact mt-3">
                       <v-btn
                         size="small"
