@@ -118,6 +118,10 @@
                     <span>Aprovador</span>
                     <span class="sort-icon">{{ getSortIcon('usrAprov') }}</span>
                   </th>
+                  <th class="sortable-header" @click="toggleSort('filialOrigemDestino')">
+                    <span>Filial transferencia</span>
+                    <span class="sort-icon">{{ getSortIcon('filialOrigemDestino') }}</span>
+                  </th>
                   <th class="sortable-header" @click="toggleSort('acoes')">
                     <span>Acoes</span>
                     <span class="sort-icon">{{ getSortIcon('acoes') }}</span>
@@ -143,6 +147,7 @@
                     <td>{{ movimento.usrCriacao || '-' }}</td>
                     <td>{{ formatDate(movimento.updatedAt) }}</td>
                     <td>{{ movimento.usrAprov || '-' }}</td>
+                    <td>{{ movimento.filialOrigemDestino || '-' }}</td>
                     <td>
                       <div class="action-buttons action-buttons-compact" @click.stop>
                         <v-btn
@@ -186,7 +191,7 @@
                   </tr>
 
                   <tr v-if="expandedMovimentoId === movimento.id">
-                    <td colspan="9" class="nested-cell">
+                    <td colspan="10" class="nested-cell">
                       <div class="nested-title">Itens do movimento</div>
 
                       <v-alert
@@ -226,7 +231,7 @@
                 </template>
 
                 <tr v-if="!sortedMovimentos.length && !loadingMovimentos">
-                  <td colspan="9" class="empty-cell">Nenhum movimento encontrado.</td>
+                  <td colspan="10" class="empty-cell">Nenhum movimento encontrado.</td>
                 </tr>
               </tbody>
             </v-table>
@@ -256,6 +261,7 @@
                     <div class="mobile-line"><strong>Criado por:</strong> {{ movimento.usrCriacao || '-' }}</div>
                     <div class="mobile-line"><strong>Aprovado em:</strong> {{ formatDate(movimento.updatedAt) }}</div>
                     <div class="mobile-line"><strong>Aprovador:</strong> {{ movimento.usrAprov || '-' }}</div>
+                    <div class="mobile-line"><strong>Filial transferencia:</strong> {{ movimento.filialOrigemDestino || '-' }}</div>
 
                     <div class="action-buttons action-buttons-compact mt-3">
                       <v-btn
@@ -994,6 +1000,7 @@ export default {
         filial: clean(item?.filial ?? item?.Filial ?? item?.filialNome ?? item?.FilialNome ?? ''),
         movimentoTipoId: Number(item?.movimentoTipoId ?? item?.MovimentoTipoId ?? 0),
         movimentoTipo: clean(item?.movimentoTipo ?? item?.MovimentoTipo ?? item?.tipoMovimento ?? item?.TipoMovimento ?? ''),
+        filialOrigemDestino: clean(item?.filialOrigemDestino ?? item?.FilialOrigemDestino ?? item?.filialTransferencia ?? item?.FilialTransferencia ?? ''),
         aprovStatusId: Number(item?.aprovStatusId ?? item?.AprovStatusId ?? 0),
         usuarioNome: clean(item?.usuarioNome ?? item?.UsuarioNome ?? ''),
         status: clean(item?.status ?? item?.Status ?? ''),
@@ -1087,6 +1094,7 @@ export default {
       if (normalizedKey === 'updatedAt') return new Date(movimento?.updatedAt || 0).getTime()
       if (normalizedKey === 'usrAprov') return movimento?.usrAprov || ''
       if (normalizedKey === 'usrCriacao') return movimento?.usrCriacao || ''
+      if (normalizedKey === 'filialOrigemDestino') return movimento?.filialOrigemDestino || ''
       if (normalizedKey === 'aprovacao') return getAprovacaoLabel(movimento)
       if (normalizedKey === 'acoes') return Number(movimento?.id || 0)
 
