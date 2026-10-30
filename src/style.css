@@ -6,6 +6,50 @@
   --accent: #de001f;
   --bg: #ffffff;
   --muted: #6b7280;
+  --content-font-size: 0.875rem;
+  --content-table-font-size: 0.75rem;
+  --content-title-font-size: 1.0625rem;
+}
+
+/* Tipografia compartilhada das telas e das modais, inclusive overlays teleportados. */
+:is(.content-container, .login-card, .register-card, .v-overlay-container .v-dialog) {
+  font-size: var(--content-font-size);
+}
+
+:is(.content-container, .login-card, .register-card, .v-overlay-container .v-dialog)
+:is(.v-card-text, .v-card-subtitle, .v-field, .v-label, .v-list-item-title,
+    .v-alert__content, .v-expansion-panel-title, .mobile-item-title) {
+  font-size: var(--content-font-size);
+}
+
+:is(.content-container, .login-card, .register-card, .v-overlay-container .v-dialog) .v-table {
+  font-size: var(--content-table-font-size);
+}
+
+/* Ações das grids: uma única linha, com o mesmo espaçamento em todos os cadastros. */
+:is(.content-container, .v-overlay-container .v-dialog) .v-table .action-buttons {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 2px;
+}
+
+:is(.content-container, .v-overlay-container .v-dialog) .v-table .action-buttons .v-btn {
+  flex-shrink: 0;
+}
+
+:is(.content-container, .login-card, .register-card, .v-overlay-container .v-dialog) .v-btn {
+  font-size: var(--content-table-font-size);
+}
+
+:is(.content-container, .login-card, .register-card, .v-overlay-container .v-dialog)
+:is(.v-card-title, .generic-modal-title, .usuario-dialog-title, .motivo-dialog-title) {
+  font-size: var(--content-title-font-size);
+}
+
+/* As opções de selects e autocompletes são renderizadas fora do container. */
+:is(.v-select__content, .v-autocomplete__content, .v-combobox__content) .v-list-item-title {
+  font-size: var(--content-font-size);
 }
 
 html, body, #app {

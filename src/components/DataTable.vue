@@ -7,6 +7,7 @@
     </v-card-title>
 
     <v-data-table
+      density="comfortable"
       :items="items"
       :headers="headers"
       :items-per-page="10"

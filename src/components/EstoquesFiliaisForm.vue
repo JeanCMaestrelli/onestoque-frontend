@@ -26,8 +26,8 @@
     </div>
 
     <v-dialog v-model="isDeleteDialogOpen" max-width="460">
-      <v-card>
-        <v-card-title class="dialog-title">Confirmar Exclusao</v-card-title>
+      <v-card class="generic-dialog-card">
+        <GenericModalHeader eyebrow="CONFIRMAÇÃO" title="Confirmar exclusão" icon="mdi-alert-circle-outline" />
         <v-card-text>
           Tem certeza que deseja remover este item?
         </v-card-text>
@@ -39,8 +39,8 @@
     </v-dialog>
 
     <v-dialog v-model="isMovimentoDialogOpen" max-width="1100" persistent>
-      <v-card>
-        <v-card-title class="dialog-title">Cadastro de movimento de estoque</v-card-title>
+      <v-card class="generic-dialog-card">
+        <GenericModalHeader eyebrow="MOVIMENTAÇÃO DE ESTOQUE" title="Cadastro de movimento de estoque" icon="mdi-swap-horizontal" />
         <v-card-text>
           <v-row>
             <v-col cols="12" md="6">
@@ -424,7 +424,7 @@
 
 <script>
 import { computed, onMounted, ref } from 'vue'
-import { clean, SCREEN_KEYS } from '@/helpers'
+import { clean, SCREEN_KEYS, formatCurrency } from '@/helpers'
 import { useScreenPermissions } from '@/composables/useScreenPermissions'
 import { useApiRequest } from '@/composables/useApiRequest'
 import { useAuthStore } from '@/stores/auth'
@@ -468,7 +468,8 @@ function toDecimal(value) {
 
 export default {
   name: 'EstoquesFiliaisForm',
-  setup() {
+  props: { initialContext: { type: Object, default: () => ({}) } },
+  setup(props) {
     const auth = useAuthStore()
     const { canRead, canSave, canEdit, canDelete } = useScreenPermissions(SCREEN_KEYS.CAD_ESTOQUE)
 
@@ -1360,7 +1361,7 @@ export default {
         const pageSize = Math.max(1, Number(pagination.value.pageSize || 20))
 
         const result = await requestApi(
-          () => api.get(`/api/EstoquesFiliais/tenant/${tenant}/filial/${filial}/page/${page}/size/${pageSize}`),
+          () => api.get(`/api/EstoquesFiliais/tenant/${tenant}/filial/${filial}/page/${page}/size/${pageSize}`, { params: { statusId: toIntId(filters.value.estoqueStatusId) || null } }),
           { errorMessage: 'Nao foi possivel carregar os itens de estoque.' }
         )
         if (!result.ok) {
@@ -1411,6 +1412,8 @@ export default {
     function onFilterStatusChanged(value) {
       const statusSanitizado = toIntId(value)
       filters.value.estoqueStatusId = statusSanitizado || null
+      pagination.value.page = 1
+      fetchEstoquesFiliais()
     }
 
     function onPageChanged(value) {
@@ -1569,13 +1572,6 @@ export default {
       return new Date(value).toLocaleDateString('pt-BR')
     }
 
-    function formatCurrency(value) {
-      return Number(value || 0).toLocaleString('pt-BR', {
-        style: 'currency',
-        currency: 'BRL'
-      })
-    }
-
     function formatNumber(value) {
       return Number(toDecimal(value)).toLocaleString('pt-BR', {
         minimumFractionDigits: 2,
@@ -1621,13 +1617,14 @@ export default {
       await fetchEstoqueStatus()
 
       const defaultFilialId = canViewOtherFiliais.value
-        ? resolveDefaultFilialId()
+        ? (toIntId(props.initialContext.filialId) || resolveDefaultFilialId())
         : (loggedUserFilialId.value || resolveDefaultFilialId())
       if (defaultFilialId) {
         filters.value.filialId = defaultFilialId
         filialId.value = defaultFilialId
       }
 
+      filters.value.estoqueStatusId = toIntId(props.initialContext.statusId) || null
       await fetchEstoquesFiliais()
     })
 

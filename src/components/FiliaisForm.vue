@@ -1,4 +1,4 @@
-﻿<template>
+<template>
   <div class="filiais-form-wrap">
     <v-alert v-if="!canRead" type="warning" variant="tonal" class="mb-4">
       Voce nao tem permissao para visualizar o cadastro de filiais.
@@ -25,8 +25,8 @@
     </div>
 
     <v-dialog v-model="isFormDialogOpen" max-width="980" persistent>
-      <v-card>
-        <v-card-title class="dialog-title">{{ formDialogTitle }}</v-card-title>
+      <v-card class="generic-dialog-card">
+        <GenericModalHeader eyebrow="CADASTRO" :title="formDialogTitle" icon="mdi-office-building" />
         <v-card-text>
           <v-form ref="form" v-model="valid" lazy-validation>
             <div class="top-switch-row">
@@ -221,8 +221,8 @@
     </v-dialog>
 
     <v-dialog v-model="isDeleteDialogOpen" max-width="460">
-      <v-card>
-        <v-card-title class="dialog-title">Confirmar Exclusão</v-card-title>
+      <v-card class="generic-dialog-card">
+        <GenericModalHeader eyebrow="CONFIRMAÇÃO" title="Confirmar exclusão" icon="mdi-alert-circle-outline" />
         <v-card-text>
           Tem certeza que deseja remover este item?
         </v-card-text>

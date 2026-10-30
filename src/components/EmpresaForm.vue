@@ -16,8 +16,8 @@
     </div>
 
     <v-dialog v-model="isFormDialogOpen" max-width="900" persistent>
-      <v-card>
-        <v-card-title class="dialog-title">{{ formDialogTitle }}</v-card-title>
+      <v-card class="generic-dialog-card">
+        <GenericModalHeader eyebrow="CADASTRO" :title="formDialogTitle" icon="mdi-domain" />
         <v-card-text>
           <v-row>
             <v-col cols="12" md="6">
@@ -83,8 +83,8 @@
     </v-dialog>
 
     <v-dialog v-model="isDeleteDialogOpen" max-width="460">
-      <v-card>
-        <v-card-title class="dialog-title">Confirmar Exclusão</v-card-title>
+      <v-card class="generic-dialog-card">
+        <GenericModalHeader eyebrow="CONFIRMAÇÃO" title="Confirmar exclusão" icon="mdi-alert-circle-outline" />
         <v-card-text>
           Tem certeza que deseja remover este item?
         </v-card-text>

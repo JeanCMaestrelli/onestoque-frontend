@@ -53,7 +53,8 @@
               Bem-vindo{{ userName ? `, ${userName}` : '' }}!
             </v-card-subtitle>
             <v-card-title class="content-title">{{ selectedMenu }}</v-card-title>
-            <v-card-text v-if="selectedMenu === 'Cadastro de Empresa'" class="content-text">
+            <v-card-text v-if="selectedMenu === 'Home'" class="content-text"><HomeDashboard @navigate="navigateDashboard" /></v-card-text>
+            <v-card-text v-else-if="selectedMenu === 'Cadastro de Empresa'" class="content-text">
               <EmpresaForm @saved="onEmpresaSaved" />
             </v-card-text>
 
@@ -74,11 +75,15 @@
             </v-card-text>
 
             <v-card-text v-else-if="selectedMenu === 'Cadastro de Estoque'" class="content-text">
-              <EstoquesFiliaisForm />
+              <EstoquesFiliaisForm :initial-context="dashboardContext" />
             </v-card-text>
 
             <v-card-text v-else-if="selectedMenu === 'Cadastro de Movimentos de Estoque'" class="content-text">
-              <MovimentosEstoqueForm />
+              <MovimentosEstoqueForm :initial-context="dashboardContext" />
+            </v-card-text>
+
+            <v-card-text v-else-if="selectedMenu === 'Cadastro de Ordens de Compras'" class="content-text">
+              <OrdensCompraForm :initial-context="dashboardContext" />
             </v-card-text>
 
             <v-card-text v-else-if="selectedMenu === 'Cadastro de Insumos do Fornecedor'" class="content-text">
@@ -111,12 +116,14 @@
 import { computed, ref } from 'vue'
 import { useDisplay } from 'vuetify'
 import { useAuthStore } from '@/stores/auth'
+import HomeDashboard from '@/components/HomeDashboard.vue'
 import EmpresaForm from '@/components/EmpresaForm.vue'
 import FiliaisForm from '@/components/FiliaisForm.vue'
 import FornecedoresForm from '@/components/FornecedoresForm.vue'
 import InsumosForm from '@/components/InsumosForm.vue'
 import EstoquesFiliaisForm from '@/components/EstoquesFiliaisForm.vue'
 import MovimentosEstoqueForm from '@/components/MovimentosEstoqueForm.vue'
+import OrdensCompraForm from '@/components/OrdensCompraForm.vue'
 import InsumosFornecedoresForm from '@/components/InsumosFornecedoresForm.vue'
 import PerfisForm from '@/components/PerfisForm.vue'
 import UnidadesMedidasForm from '@/components/UnidadesMedidasForm.vue'
@@ -128,12 +135,14 @@ const SELECTED_MENU_STORAGE_KEY = 'onestoque.selectedMenu'
 export default {
   name: 'HomePage',
   components: {
+    HomeDashboard,
     EmpresaForm,
     FiliaisForm,
     FornecedoresForm,
     InsumosForm,
     EstoquesFiliaisForm,
     MovimentosEstoqueForm,
+    OrdensCompraForm,
     InsumosFornecedoresForm,
     PerfisForm,
     UnidadesMedidasForm,
@@ -162,7 +171,7 @@ export default {
     ]
 
     const allowedMenuItems = computed(() => {
-      return menuItems.filter((item) => auth.hasScreenAccess(item.screenKey))
+      return menuItems.filter((item) => auth.hasScreenAccess(item.screenKey) || item.screenKey === SCREEN_KEYS.CAD_OC && auth.canApproveOC)
     })
 
     const storedMenu = localStorage.getItem(SELECTED_MENU_STORAGE_KEY)
@@ -172,7 +181,17 @@ export default {
     const userName = computed(() => auth.user?.login || auth.user?.nome || '')
     const year = new Date().getFullYear()
 
+    const dashboardContext = ref({})
+    function navigateDashboard(context) {
+      const labels = { estoque: 'Cadastro de Estoque', movimentos: 'Cadastro de Movimentos de Estoque', compras: 'Cadastro de Ordens de Compras' }
+      const label = labels[context.screen]
+      if (!allowedMenuItems.value.some(item => item.label === label)) return
+      selectMenu(label)
+      dashboardContext.value = context
+    }
+
     function selectMenu(item) {
+      dashboardContext.value = {}
       selectedMenu.value = item
       localStorage.setItem(SELECTED_MENU_STORAGE_KEY, item)
       if (isMobile.value) drawer.value = false
@@ -215,6 +234,8 @@ export default {
     }
 
     return {
+      dashboardContext,
+      navigateDashboard,
       drawer,
       isMobile,
       menuItems: allowedMenuItems,

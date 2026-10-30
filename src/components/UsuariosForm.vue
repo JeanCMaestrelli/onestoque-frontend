@@ -25,9 +25,23 @@
     </div>
 
     <v-dialog v-model="isFormDialogOpen" max-width="980" persistent>
-      <v-card>
-        <v-card-title class="dialog-title">{{ formDialogTitle }}</v-card-title>
-        <v-card-text>
+      <v-card class="usuario-dialog-card generic-dialog-card" rounded="xl">
+        <div class="usuario-dialog-header">
+          <div class="usuario-dialog-icon">
+            <v-icon size="25">{{ editingId ? 'mdi-account-edit-outline' : 'mdi-account-plus-outline' }}</v-icon>
+          </div>
+          <div class="usuario-dialog-heading">
+            <div class="usuario-dialog-eyebrow">CADASTRO DE USUÁRIO</div>
+            <div class="usuario-dialog-title">{{ formDialogTitle }}</div>
+          </div>
+          <v-chip size="small" variant="tonal" color="white">
+            {{ editingId ? 'Edição' : 'Novo cadastro' }}
+          </v-chip>
+        </div>
+        <v-card-text class="usuario-dialog-content">
+          <p class="usuario-dialog-description">
+            Informe os dados de acesso, perfil e filial do usuário.
+          </p>
           <v-form ref="form" v-model="valid" lazy-validation>
             <div class="top-switch-row">
               <v-switch
@@ -173,6 +187,8 @@
             <div class="actions-row">
               <v-btn
                 color="primary"
+                class="usuario-save-button"
+                variant="flat"
                 :loading="loading"
                 :disabled="!canSubmitCurrentMode"
                 @click="handleSubmit"
@@ -194,8 +210,8 @@
     </v-dialog>
 
     <v-dialog v-model="isDeleteDialogOpen" max-width="460">
-      <v-card>
-        <v-card-title class="dialog-title">Confirmar Exclusão</v-card-title>
+      <v-card class="generic-dialog-card">
+        <GenericModalHeader eyebrow="CONFIRMAÇÃO" title="Confirmar exclusão" icon="mdi-alert-circle-outline" />
         <v-card-text>
           Tem certeza que deseja remover este item?
         </v-card-text>
@@ -1120,6 +1136,64 @@ export default {
   font-weight: 700;
 }
 
+.usuario-dialog-card {
+  overflow: hidden;
+}
+
+.usuario-dialog-header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 22px 24px;
+  color: #fff;
+  background: linear-gradient(115deg, var(--primary), #244a7d);
+}
+
+.usuario-dialog-icon {
+  display: grid;
+  width: 46px;
+  height: 46px;
+  flex: 0 0 46px;
+  place-items: center;
+  border: 1px solid rgba(255, 255, 255, 0.38);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.usuario-dialog-heading {
+  flex: 1;
+  min-width: 0;
+}
+
+.usuario-dialog-eyebrow {
+  margin-bottom: 3px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  opacity: 0.82;
+}
+
+.usuario-dialog-title {
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.usuario-dialog-content {
+  padding: 22px 24px 18px;
+}
+
+.usuario-dialog-description {
+  margin: 0 0 18px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.usuario-save-button {
+  color: #fff !important;
+  background-color: var(--primary) !important;
+}
+
 .table-wrap {
   width: 100%;
   overflow-x: auto;
@@ -1201,6 +1275,23 @@ export default {
 }
 
 @media (max-width: 600px) {
+  .usuario-dialog-header {
+    gap: 10px;
+    padding: 18px;
+  }
+
+  .usuario-dialog-header .v-chip {
+    display: none;
+  }
+
+  .usuario-dialog-title {
+    font-size: 18px;
+  }
+
+  .usuario-dialog-content {
+    padding: 18px;
+  }
+
   .toolbar-row {
     flex-direction: column;
   }

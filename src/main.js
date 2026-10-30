@@ -2,6 +2,7 @@
 import { createApp } from 'vue'
 import { createPinia } from 'pinia'
 import App from './App.vue'
+import GenericModalHeader from '@/components/GenericModalHeader.vue'
 import router from './router'
 import vuetify from './plugins/vuetify'
 import { useAuthStore } from '@/stores/auth'
@@ -24,6 +25,7 @@ app.use(vuetify)
 
 // registra componente e diretiva manualmente
 app.component('TheMask', TheMask)
+app.component('GenericModalHeader', GenericModalHeader)
 app.directive('mask', mask)
 
 app.mount('#app')

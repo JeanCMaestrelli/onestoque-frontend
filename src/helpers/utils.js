@@ -53,9 +53,48 @@ export function trimObjectStrings(obj) {
   return result;
 }
 
+export function formatCurrency(value) {
+  return Number(value || 0).toLocaleString('pt-BR', {
+    style: 'currency',
+    currency: 'BRL'
+  });
+}
+
+export function toDecimal(value) {
+  if (typeof value === 'number') return Number.isFinite(value) ? value : 0;
+  const raw = clean(value);
+  if (!raw) return 0;
+  const normalized = raw.includes(',')
+    ? raw.replace(/\./g, '').replace(',', '.')
+    : raw;
+  const parsed = Number(normalized);
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+
+export function formatDecimalTyping(value) {
+  const digits = String(value ?? '').replace(/\D/g, '');
+  if (!digits) return '';
+  const cents = digits.slice(-2).padStart(2, '0');
+  const integerRaw = digits.slice(0, -2) || '0';
+  const integerNormalized = integerRaw.replace(/^0+(?=\d)/, '') || '0';
+  const integerFormatted = integerNormalized.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  return `${integerFormatted},${cents}`;
+}
+
+export function formatDecimalToPtBr(value) {
+  const decimal = toDecimal(value);
+  const [integerPart, decimalPart] = decimal.toFixed(2).split('.');
+  const integerFormatted = integerPart.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  return `${integerFormatted},${decimalPart}`;
+}
+
 export default {
   clean,
   normalizeEmail,
   isEmpty,
-  trimObjectStrings
+  trimObjectStrings,
+  formatCurrency,
+  toDecimal,
+  formatDecimalTyping,
+  formatDecimalToPtBr
 };

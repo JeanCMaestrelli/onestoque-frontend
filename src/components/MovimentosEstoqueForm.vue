@@ -66,10 +66,16 @@
             variant="outlined"
             clearable
             no-data-text="Nenhum status encontrado"
+            @update:model-value="onPageChanged(1)"
           />
         </v-col>
 
       </v-row>
+
+      <v-alert v-if="filters.codigo" type="info" variant="tonal" class="mb-4">
+        Exibindo o movimento de código {{ filters.codigo }}.
+        <v-btn variant="text" @click="filters.codigo = null; onPageChanged(1)">Exibir todos</v-btn>
+      </v-alert>
 
       <v-alert v-if="!canApproveStockMove" type="info" variant="tonal" class="mb-4">
         Usuario sem permissao para aprovar ou reprovar movimentos (claim aprovaes).
@@ -105,6 +111,10 @@
                   <th class="sortable-header" @click="toggleSort('status')">
                     <span>Status</span>
                     <span class="sort-icon">{{ getSortIcon('status') }}</span>
+                  </th>
+                  <th class="sortable-header" @click="toggleSort('motivo')">
+                    <span>Motivo</span>
+                    <span class="sort-icon">{{ getSortIcon('motivo') }}</span>
                   </th>
                   <th class="sortable-header" @click="toggleSort('createdAt')">
                     <span>Criado em</span>
@@ -144,6 +154,7 @@
                         {{ getStatusChipLabel(movimento) }}
                       </v-chip>
                     </td>
+                    <td class="motivo-cell" :title="movimento.motivo || ''">{{ movimento.motivo || '-' }}</td>
                     <td>{{ formatDate(movimento.createdAt) }}</td>
                     <td>{{ movimento.usrCriacao || '-' }}</td>
                     <td>{{ formatDate(movimento.updatedAt) }}</td>
@@ -153,11 +164,11 @@
                         <v-btn
                           size="small"
                           icon
-                          variant="tonal"
+                          variant="text"
                           color="success"
                           aria-label="Aprovar movimento"
                           title="Aprovar movimento"
-                          :disabled="!canApproveActions"
+                          :disabled="!canApproveActions || !isMovimentoPendente(movimento) || loadingAprovacao"
                           @click="setMovimentoAprovacao(movimento, true)"
                         >
                           <v-icon size="18">mdi-check</v-icon>
@@ -165,24 +176,24 @@
                         <v-btn
                           size="small"
                           icon
-                          variant="tonal"
+                          variant="text"
                           color="error"
                           aria-label="Reprovar movimento"
                           title="Reprovar movimento"
-                          :disabled="!canApproveActions"
-                          @click="setMovimentoAprovacao(movimento, false)"
+                          :disabled="!canApproveActions || !isMovimentoPendente(movimento) || isRetornoTransferencia(movimento) || loadingAprovacao"
+                          @click="openMotivoDialog(movimento, 'rejeitar')"
                         >
                           <v-icon size="18">mdi-close</v-icon>
                         </v-btn>
                         <v-btn
                           size="small"
                           icon
-                          variant="tonal"
+                          variant="text"
                           color="warning"
                           aria-label="Cancelar movimento"
                           title="Cancelar movimento"
-                          :disabled="!canApproveActions"
-                          @click="cancelMovimento(movimento)"
+                          :disabled="!canApproveActions || !isMovimentoPendente(movimento) || isRetornoTransferencia(movimento) || loadingAprovacao"
+                          @click="openMotivoDialog(movimento, 'cancelar')"
                         >
                           <v-icon size="18">mdi-cancel</v-icon>
                         </v-btn>
@@ -191,7 +202,7 @@
                   </tr>
 
                   <tr v-if="expandedMovimentoId === movimento.id">
-                    <td colspan="10" class="nested-cell">
+                    <td colspan="11" class="nested-cell">
                       <div class="nested-title">Itens do movimento</div>
 
                       <v-alert
@@ -231,7 +242,7 @@
                 </template>
 
                 <tr v-if="!sortedMovimentos.length && !loadingMovimentos">
-                  <td colspan="10" class="empty-cell">Nenhum movimento encontrado.</td>
+                  <td colspan="11" class="empty-cell">Nenhum movimento encontrado.</td>
                 </tr>
               </tbody>
             </v-table>
@@ -258,6 +269,7 @@
                         {{ getStatusChipLabel(movimento) }}
                       </v-chip>
                     </div>
+                    <div class="mobile-line"><strong>Motivo:</strong> {{ movimento.motivo || '-' }}</div>
                     <div class="mobile-line"><strong>Criado em:</strong> {{ formatDate(movimento.createdAt) }}</div>
                     <div class="mobile-line"><strong>Criado por:</strong> {{ movimento.usrCriacao || '-' }}</div>
                     <div class="mobile-line"><strong>Aprovado em:</strong> {{ formatDate(movimento.updatedAt) }}</div>
@@ -270,7 +282,7 @@
                         color="success"
                         aria-label="Aprovar movimento"
                         title="Aprovar movimento"
-                        :disabled="!canApproveActions"
+                        :disabled="!canApproveActions || !isMovimentoPendente(movimento) || loadingAprovacao"
                         @click="setMovimentoAprovacao(movimento, true)"
                       >
                         <v-icon size="18">mdi-check</v-icon>
@@ -282,8 +294,8 @@
                         color="error"
                         aria-label="Reprovar movimento"
                         title="Reprovar movimento"
-                        :disabled="!canApproveActions"
-                        @click="setMovimentoAprovacao(movimento, false)"
+                        :disabled="!canApproveActions || !isMovimentoPendente(movimento) || isRetornoTransferencia(movimento) || loadingAprovacao"
+                        @click="openMotivoDialog(movimento, 'rejeitar')"
                       >
                         <v-icon size="18">mdi-close</v-icon>
                       </v-btn>
@@ -294,8 +306,8 @@
                         color="warning"
                         aria-label="Cancelar movimento"
                         title="Cancelar movimento"
-                        :disabled="!canApproveActions"
-                        @click="cancelMovimento(movimento)"
+                        :disabled="!canApproveActions || !isMovimentoPendente(movimento) || isRetornoTransferencia(movimento) || loadingAprovacao"
+                        @click="openMotivoDialog(movimento, 'cancelar')"
                       >
                         <v-icon size="18">mdi-cancel</v-icon>
                       </v-btn>
@@ -384,8 +396,8 @@
     </template>
 
     <v-dialog v-model="isMovimentoDialogOpen" max-width="1100" persistent>
-      <v-card>
-        <v-card-title class="dialog-title">Cadastro de movimento de estoque</v-card-title>
+      <v-card class="generic-dialog-card">
+        <GenericModalHeader eyebrow="MOVIMENTAÇÃO DE ESTOQUE" title="Cadastro de movimento de estoque" icon="mdi-swap-horizontal" />
         <v-card-text>
           <v-row>
             <v-col cols="12" md="6">
@@ -559,6 +571,78 @@
       </v-card>
     </v-dialog>
 
+    <v-dialog v-model="isMotivoDialogOpen" max-width="600" persistent>
+      <v-card class="motivo-dialog-card" rounded="xl">
+        <div class="motivo-dialog-header" :class="`motivo-dialog-header--${motivoAction}`">
+          <div class="motivo-dialog-icon">
+            <v-icon size="25">{{ motivoAction === 'cancelar' ? 'mdi-cancel' : 'mdi-close-circle-outline' }}</v-icon>
+          </div>
+          <div class="motivo-dialog-heading">
+            <div class="motivo-dialog-eyebrow">JUSTIFICATIVA OBRIGATÓRIA</div>
+            <div class="motivo-dialog-title">
+              {{ motivoAction === 'cancelar' ? 'Cancelar movimento' : 'Rejeitar movimento' }}
+            </div>
+          </div>
+          <v-chip size="small" variant="tonal" color="white">
+            {{ motivoAction === 'cancelar' ? 'Cancelamento' : 'Rejeição' }}
+          </v-chip>
+        </div>
+
+        <v-card-text class="motivo-dialog-content">
+          <p class="motivo-dialog-description">
+            Explique o motivo desta decisão. A justificativa ficará registrada junto ao movimento.
+          </p>
+
+          <div v-if="movimentoMotivoAlvo" class="motivo-movement-summary">
+            <v-icon size="20" color="primary">mdi-file-document-outline</v-icon>
+            <div class="motivo-movement-details">
+              <span class="motivo-movement-label">Movimento {{ formatCodigoMovimento(movimentoMotivoAlvo.codigo) }}</span>
+              <span class="motivo-movement-type">
+                {{ movimentoMotivoAlvo.movimentoTipo || `Tipo ${movimentoMotivoAlvo.movimentoTipoId || '-'}` }}
+                <template v-if="movimentoMotivoAlvo.filialOrigemDestino"> · {{ movimentoMotivoAlvo.filialOrigemDestino }}</template>
+              </span>
+            </div>
+          </div>
+
+          <v-textarea
+            v-model="motivoInput"
+            class="motivo-textarea mt-5"
+            label="Motivo da decisão"
+            placeholder="Descreva de forma clara por que este movimento será alterado"
+            variant="outlined"
+            rows="4"
+            auto-grow
+            counter
+            maxlength="1000"
+            :disabled="loadingAprovacao"
+            hide-details="auto"
+            autofocus
+          />
+          <div class="motivo-dialog-hint">
+            <v-icon size="15">mdi-information-outline</v-icon>
+            Informe pelo menos um caractere para continuar.
+          </div>
+        </v-card-text>
+
+        <v-divider />
+        <v-card-actions class="motivo-dialog-actions">
+          <v-btn variant="text" color="primary" :disabled="loadingAprovacao" @click="closeMotivoDialog">Voltar</v-btn>
+          <v-btn
+            :color="motivoAction === 'cancelar' ? 'warning' : 'error'"
+            :class="`motivo-confirm-button motivo-confirm-button--${motivoAction}`"
+            variant="flat"
+            rounded="lg"
+            :prepend-icon="motivoAction === 'cancelar' ? 'mdi-cancel' : 'mdi-close-circle-outline'"
+            :loading="loadingAprovacao"
+            :disabled="loadingAprovacao || !motivoValido"
+            @click="confirmMotivoMovimento"
+          >
+            {{ motivoAction === 'cancelar' ? 'Confirmar cancelamento' : 'Confirmar rejeição' }}
+          </v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
+
     <v-snackbar
       v-model="snackbar.show"
       :timeout="snackbar.timeout"
@@ -579,7 +663,7 @@
 
 <script>
 import { computed, onMounted, ref } from 'vue'
-import { clean, SCREEN_KEYS } from '@/helpers'
+import { clean, SCREEN_KEYS, formatCurrency } from '@/helpers'
 import { useScreenPermissions } from '@/composables/useScreenPermissions'
 import { useApiRequest } from '@/composables/useApiRequest'
 import { useAuthStore } from '@/stores/auth'
@@ -653,7 +737,8 @@ function resolveUserDisplayName(value) {
 
 export default {
   name: 'MovimentosEstoqueForm',
-  setup() {
+  props: { initialContext: { type: Object, default: () => ({}) } },
+  setup(props) {
     const auth = useAuthStore()
     const { canRead, canSave, canEdit } = useScreenPermissions(SCREEN_KEYS.CAD_MOVIMENTOS_ESTOQUE)
 
@@ -665,6 +750,11 @@ export default {
     const loadingMovimentoSave = ref(false)
     const loadingAprovacao = ref(false)
     const isMovimentoDialogOpen = ref(false)
+    const isMotivoDialogOpen = ref(false)
+    const motivoAction = ref('rejeitar')
+    const motivoInput = ref('')
+    const movimentoMotivoAlvo = ref(null)
+    const motivoValido = computed(() => Boolean(clean(motivoInput.value)))
 
     const snackbar = ref({
       show: false,
@@ -686,7 +776,8 @@ export default {
     const filters = ref({
       filialId: null,
       movimentoTipo: null,
-      status: null
+      status: props.initialContext.status || null,
+      codigo: props.initialContext.codigo || null
     })
     const pagination = ref({
       page: 1,
@@ -1000,6 +1091,7 @@ export default {
         movimentoTipoId: Number(item?.movimentoTipoId ?? item?.MovimentoTipoId ?? 0),
         movimentoTipo: clean(item?.movimentoTipo ?? item?.MovimentoTipo ?? item?.tipoMovimento ?? item?.TipoMovimento ?? ''),
         filialOrigemDestino: clean(item?.filialOrigemDestino ?? item?.FilialOrigemDestino ?? item?.filialTransferencia ?? item?.FilialTransferencia ?? ''),
+        motivo: clean(item?.motivo ?? item?.Motivo ?? ''),
         aprovStatusId: Number(item?.aprovStatusId ?? item?.AprovStatusId ?? 0),
         usuarioNome: clean(item?.usuarioNome ?? item?.UsuarioNome ?? ''),
         status: clean(item?.status ?? item?.Status ?? ''),
@@ -1061,6 +1153,20 @@ export default {
       return 'Pendente'
     }
 
+    function isMovimentoPendente(movimento) {
+      const statusId = Number(movimento?.aprovStatusId ?? movimento?.AprovStatusId ?? 0)
+      if (statusId > 0) return statusId === 1
+      if (typeof movimento?.aprovado === 'boolean' || typeof movimento?.Aprovado === 'boolean') return false
+      const status = clean(movimento?.status ?? movimento?.Status).toLowerCase()
+      return status.includes('pend')
+    }
+
+    function isRetornoTransferencia(movimento) {
+      const tipoId = Number(movimento?.movimentoTipoId ?? movimento?.MovimentoTipoId ?? 0)
+      const tipo = clean(movimento?.movimentoTipo ?? movimento?.MovimentoTipo).toLowerCase()
+      return tipoId === 10 || tipo.includes('retorno transf')
+    }
+
     function getAprovacaoColor(movimento) {
       const label = getAprovacaoLabel(movimento)
       if (label === 'Aprovado') return 'success'
@@ -1089,6 +1195,7 @@ export default {
       if (normalizedKey === 'filial') return movimento?.filial || getFilialDescricao(movimento?.filialId)
       if (normalizedKey === 'movimentoTipo') return movimento?.movimentoTipo || ''
       if (normalizedKey === 'status') return movimento?.status || ''
+      if (normalizedKey === 'motivo') return movimento?.motivo || ''
       if (normalizedKey === 'createdAt') return new Date(movimento?.createdAt || 0).getTime()
       if (normalizedKey === 'updatedAt') return new Date(movimento?.updatedAt || 0).getTime()
       if (normalizedKey === 'usrAprov') return movimento?.usrAprov || ''
@@ -1113,13 +1220,6 @@ export default {
 
       sortBy.value = key
       sortDirection.value = 'asc'
-    }
-
-    function formatCurrency(value) {
-      return Number(value || 0).toLocaleString('pt-BR', {
-        style: 'currency',
-        currency: 'BRL'
-      })
     }
 
     function formatNumber(value) {
@@ -1213,7 +1313,7 @@ export default {
         const pageSize = Math.max(1, Number(pagination.value.pageSize || 20))
 
         const result = await requestApi(
-          () => api.get(`/api/MovimentosEstoque/tenant/${tenant}/filial/${filial}/movimentos/page/${page}/size/${pageSize}`),
+          () => api.get(`/api/MovimentosEstoque/tenant/${tenant}/filial/${filial}/movimentos/page/${page}/size/${pageSize}`, { params: { statusId: filters.value.status === 'Pendente' ? 1 : null, codigo: filters.value.codigo } }),
           { errorMessage: 'Nao foi possivel carregar os movimentos de estoque.' }
         )
         if (!result.ok) {
@@ -1419,8 +1519,8 @@ export default {
     }
 
     function resetMovimentoForm() {
-      const defaultMovimentoFilialId = loggedUserFilialId.value
-        || toIntId(filters.value.filialId)
+      const defaultMovimentoFilialId = (canViewOtherFiliais.value ? toIntId(filters.value.filialId) : loggedUserFilialId.value)
+        || loggedUserFilialId.value
         || resolveDefaultFilialId()
         || null
 
@@ -1468,6 +1568,7 @@ export default {
       } else {
         filters.value.filialId = toIntId(value) || null
       }
+      filters.value.codigo = null
       pagination.value.page = 1
       expandedMovimentoId.value = null
       movimentoItensById.value = {}
@@ -1738,9 +1839,56 @@ export default {
       }
     }
 
-    async function setMovimentoAprovacao(movimento, aprovado) {
+    function openMotivoDialog(movimento, action) {
+      if (!canApproveActions.value) {
+        showSnackbar('Usuario sem permissao para rejeitar ou cancelar movimentos.', 'warning')
+        return
+      }
+      if (!isMovimentoPendente(movimento) || isRetornoTransferencia(movimento)) {
+        showSnackbar('Somente movimentos pendentes podem ser alterados; Retorno Transf. permite apenas aprovar.', 'warning')
+        return
+      }
+      movimentoMotivoAlvo.value = movimento
+      motivoAction.value = action === 'cancelar' ? 'cancelar' : 'rejeitar'
+      motivoInput.value = ''
+      isMotivoDialogOpen.value = true
+    }
+
+    function closeMotivoDialog() {
+      isMotivoDialogOpen.value = false
+      movimentoMotivoAlvo.value = null
+      motivoInput.value = ''
+    }
+
+    async function confirmMotivoMovimento() {
+      const motivo = clean(motivoInput.value)
+      if (!motivo) {
+        showSnackbar('Informe o motivo antes de confirmar.', 'warning')
+        return
+      }
+      if (!movimentoMotivoAlvo.value) {
+        showSnackbar('Nao foi possivel identificar o movimento.', 'warning')
+        return
+      }
+
+      if (motivoAction.value === 'cancelar')
+        await cancelMovimento(movimentoMotivoAlvo.value, motivo)
+      else
+        await setMovimentoAprovacao(movimentoMotivoAlvo.value, false, motivo)
+    }
+
+    async function setMovimentoAprovacao(movimento, aprovado, motivo = null) {
       if (!canApproveActions.value) {
         showSnackbar('Usuario sem permissao para aprovar ou reprovar movimentos.', 'warning')
+        return
+      }
+
+      if (!isMovimentoPendente(movimento) || (!aprovado && isRetornoTransferencia(movimento))) {
+        showSnackbar('Somente movimentos pendentes podem ser alterados; Retorno Transf. permite apenas aprovar.', 'warning')
+        return
+      }
+      if (!aprovado && !clean(motivo)) {
+        showSnackbar('Informe o motivo antes de rejeitar o movimento.', 'warning')
         return
       }
 
@@ -1758,7 +1906,9 @@ export default {
       loadingAprovacao.value = true
       try {
         const result = await requestApi(
-          () => api.put(`/api/MovimentosEstoque/tenant/${tenantId}/usuario/${usuarioId}/id/${movimentoId}/aprovado/${aprovadoValue}`),
+          () => api.put(`/api/MovimentosEstoque/tenant/${tenantId}/usuario/${usuarioId}/id/${movimentoId}/aprovado/${aprovadoValue}`, {
+            motivo: aprovado ? null : clean(motivo)
+          }),
           {
             errorMessage: 'Nao foi possivel atualizar a aprovacao do movimento.',
             showSuccess: true,
@@ -1768,14 +1918,24 @@ export default {
 
         if (!result.ok) return
         await fetchMovimentos()
+        if (!aprovado) closeMotivoDialog()
       } finally {
         loadingAprovacao.value = false
       }
     }
 
-    async function cancelMovimento(movimento) {
+    async function cancelMovimento(movimento, motivo = null) {
       if (!canApproveActions.value) {
         showSnackbar('Usuario sem permissao para cancelar movimentos.', 'warning')
+        return
+      }
+
+      if (!isMovimentoPendente(movimento) || isRetornoTransferencia(movimento)) {
+        showSnackbar('Somente movimentos pendentes podem ser alterados; Retorno Transf. permite apenas aprovar.', 'warning')
+        return
+      }
+      if (!clean(motivo)) {
+        showSnackbar('Informe o motivo antes de cancelar o movimento.', 'warning')
         return
       }
 
@@ -1791,7 +1951,9 @@ export default {
       loadingAprovacao.value = true
       try {
         const result = await requestApi(
-          () => api.put(`/api/MovimentosEstoque/tenant/${tenantId}/usuario/${usuarioId}/id/${movimentoId}/aprovado/2`),
+          () => api.put(`/api/MovimentosEstoque/tenant/${tenantId}/usuario/${usuarioId}/id/${movimentoId}/aprovado/2`, {
+            motivo: clean(motivo)
+          }),
           {
             errorMessage: 'Nao foi possivel cancelar o movimento.',
             showSuccess: true,
@@ -1801,6 +1963,7 @@ export default {
 
         if (!result.ok) return
         await fetchMovimentos()
+        closeMotivoDialog()
       } finally {
         loadingAprovacao.value = false
       }
@@ -1810,7 +1973,7 @@ export default {
       await fetchFiliais()
 
       const defaultFilialId = canViewOtherFiliais.value
-        ? resolveDefaultFilialId()
+        ? (toIntId(props.initialContext.filialId) || resolveDefaultFilialId())
         : (loggedUserFilialId.value || resolveDefaultFilialId())
 
       if (defaultFilialId) {
@@ -1818,6 +1981,11 @@ export default {
       }
 
       await fetchMovimentos()
+      if (props.initialContext.criar) await openMovimentoDialog()
+      else if (props.initialContext.codigo) {
+        const item = movimentos.value.find(x => x.codigo === props.initialContext.codigo)
+        if (item) await toggleMovimentoExpanded(item)
+      }
     })
 
     return {
@@ -1827,6 +1995,12 @@ export default {
       canViewOtherFiliais,
       canApproveStockMove,
       canApproveActions,
+      motivoValido,
+      isMotivoDialogOpen,
+      motivoAction,
+      motivoInput,
+      isMovimentoPendente,
+      isRetornoTransferencia,
       loadingFiliais,
       loadingMovimentos,
       loadingMovimentoTipos,
@@ -1877,6 +2051,9 @@ export default {
       toggleSort,
       getSortIcon,
       setMovimentoAprovacao,
+      openMotivoDialog,
+      closeMotivoDialog,
+      confirmMotivoMovimento,
       cancelMovimento,
       getFilialDescricao,
       getInsumoDescricao,
@@ -1933,6 +2110,13 @@ export default {
   white-space: nowrap;
 }
 
+.motivo-cell {
+  max-width: 280px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .sort-icon {
   display: inline-block;
   margin-left: 6px;
@@ -1959,14 +2143,12 @@ export default {
 
 .action-buttons-compact {
   align-items: center;
-  gap: 6px;
+  flex-wrap: nowrap;
+  gap: 2px;
 }
 
 .action-buttons-compact .v-btn {
-  min-width: 28px;
-  width: 28px;
-  height: 28px;
-  padding: 0;
+  flex-shrink: 0;
 }
 
 .stock-quantity-label {
@@ -2031,7 +2213,152 @@ export default {
   padding: 12px 8px;
 }
 
+.motivo-dialog-card {
+  overflow: hidden;
+}
+
+.motivo-dialog-header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 22px 24px;
+  color: #fff;
+}
+
+.motivo-dialog-header--rejeitar {
+  background: linear-gradient(115deg, #8f2525, #c94c4c);
+}
+
+.motivo-dialog-header--cancelar {
+  background: linear-gradient(115deg, #8a4c08, #d98a2b);
+}
+
+.motivo-dialog-icon {
+  display: grid;
+  width: 46px;
+  height: 46px;
+  flex: 0 0 46px;
+  place-items: center;
+  border: 1px solid rgba(255, 255, 255, 0.38);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.motivo-dialog-heading {
+  flex: 1;
+  min-width: 0;
+}
+
+.motivo-dialog-eyebrow {
+  margin-bottom: 3px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  opacity: 0.82;
+}
+
+.motivo-dialog-title {
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.motivo-dialog-content {
+  padding: 22px 24px 18px;
+}
+
+.motivo-dialog-description {
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.motivo-movement-summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 18px;
+  padding: 13px 15px;
+  border: 1px solid rgba(16, 38, 71, 0.09);
+  border-radius: 12px;
+  background: rgba(16, 38, 71, 0.035);
+}
+
+.motivo-movement-details {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.motivo-movement-label {
+  color: var(--primary);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.motivo-movement-type {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.motivo-textarea :deep(textarea) {
+  line-height: 1.55;
+}
+
+.motivo-dialog-hint {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.motivo-dialog-actions {
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 14px 24px 18px;
+}
+
+.motivo-confirm-button {
+  color: #fff !important;
+}
+
+.motivo-confirm-button--cancelar {
+  background-color: #8a4c08 !important;
+}
+
+.motivo-confirm-button--rejeitar {
+  background-color: #8f2525 !important;
+}
+
 @media (max-width: 600px) {
+  .motivo-dialog-header {
+    gap: 10px;
+    padding: 18px;
+  }
+
+  .motivo-dialog-header .v-chip {
+    display: none;
+  }
+
+  .motivo-dialog-title {
+    font-size: 18px;
+  }
+
+  .motivo-dialog-content {
+    padding: 18px;
+  }
+
+  .motivo-dialog-actions {
+    flex-wrap: wrap;
+    padding: 12px 18px 16px;
+  }
+
   .toolbar-row {
     flex-direction: column;
   }

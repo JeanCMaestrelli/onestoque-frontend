@@ -25,8 +25,8 @@
     </div>
 
     <v-dialog v-model="isFormDialogOpen" max-width="920" persistent>
-      <v-card>
-        <v-card-title class="dialog-title">{{ formDialogTitle }}</v-card-title>
+      <v-card class="generic-dialog-card">
+        <GenericModalHeader eyebrow="CADASTRO" :title="formDialogTitle" icon="mdi-package-variant-closed" />
         <v-card-text>
           <v-form ref="form" v-model="valid" lazy-validation>
             <div class="top-switch-row">
@@ -139,8 +139,8 @@
     </v-dialog>
 
     <v-dialog v-model="isDeleteDialogOpen" max-width="460">
-      <v-card>
-        <v-card-title class="dialog-title">Confirmar Exclusão</v-card-title>
+      <v-card class="generic-dialog-card">
+        <GenericModalHeader eyebrow="CONFIRMAÇÃO" title="Confirmar exclusão" icon="mdi-alert-circle-outline" />
         <v-card-text>
           Tem certeza que deseja remover este item?
         </v-card-text>
@@ -314,7 +314,7 @@
 
 <script>
 import { computed, onMounted, ref } from 'vue'
-import { clean, SCREEN_KEYS } from '@/helpers'
+import { clean, SCREEN_KEYS, toDecimal, formatDecimalTyping, formatDecimalToPtBr } from '@/helpers'
 import { useScreenPermissions } from '@/composables/useScreenPermissions'
 import { useApiRequest } from '@/composables/useApiRequest'
 import { useAuthStore } from '@/stores/auth'
@@ -336,39 +336,6 @@ function toNullableInt(value) {
   if (!normalized) return null
   const parsed = Number(normalized)
   return Number.isFinite(parsed) ? parsed : null
-}
-
-function toDecimal(value) {
-  if (typeof value === 'number') return Number.isFinite(value) ? value : 0
-
-  const raw = clean(value)
-  if (!raw) return 0
-
-  const normalized = raw.includes(',')
-    ? raw.replace(/\./g, '').replace(',', '.')
-    : raw
-
-  const parsed = Number(normalized)
-  return Number.isFinite(parsed) ? parsed : 0
-}
-
-function formatDecimalToPtBr(value) {
-  const decimal = toDecimal(value)
-  const [integerPart, decimalPart] = decimal.toFixed(2).split('.')
-  const integerFormatted = integerPart.replace(/\B(?=(\d{3})+(?!\d))/g, '.')
-  return `${integerFormatted},${decimalPart}`
-}
-
-function formatDecimalTyping(value) {
-  const digits = String(value ?? '').replace(/\D/g, '')
-  if (!digits) return ''
-
-  const cents = digits.slice(-2).padStart(2, '0')
-  const integerRaw = digits.slice(0, -2) || '0'
-  const integerNormalized = integerRaw.replace(/^0+(?=\d)/, '') || '0'
-  const integerFormatted = integerNormalized.replace(/\B(?=(\d{3})+(?!\d))/g, '.')
-
-  return `${integerFormatted},${cents}`
 }
 
 export default {

@@ -25,8 +25,8 @@
     </div>
 
     <v-dialog v-model="isFormDialogOpen" max-width="920" persistent>
-      <v-card>
-        <v-card-title class="dialog-title">{{ formDialogTitle }}</v-card-title>
+      <v-card class="generic-dialog-card">
+        <GenericModalHeader eyebrow="CADASTRO" :title="formDialogTitle" icon="mdi-link-variant" />
         <v-card-text>
           <v-form ref="form" v-model="valid" lazy-validation>
             <div class="top-switch-row">
@@ -145,8 +145,8 @@
     </v-dialog>
 
     <v-dialog v-model="isDeleteDialogOpen" max-width="460">
-      <v-card>
-        <v-card-title class="dialog-title">Confirmar Exclusão</v-card-title>
+      <v-card class="generic-dialog-card">
+        <GenericModalHeader eyebrow="CONFIRMAÇÃO" title="Confirmar exclusão" icon="mdi-alert-circle-outline" />
         <v-card-text>
           Tem certeza que deseja remover este item?
         </v-card-text>
@@ -331,7 +331,7 @@
 
 <script>
 import { computed, onMounted, ref } from 'vue'
-import { clean, SCREEN_KEYS } from '@/helpers'
+import { clean, SCREEN_KEYS, formatCurrency } from '@/helpers'
 import { useScreenPermissions } from '@/composables/useScreenPermissions'
 import { useApiRequest } from '@/composables/useApiRequest'
 import { useAuthStore } from '@/stores/auth'
@@ -1065,13 +1065,6 @@ export default {
     function formatDate(value) {
       if (!value) return '-'
       return new Date(value).toLocaleDateString('pt-BR')
-    }
-
-    function formatCurrency(value) {
-      return Number(value || 0).toLocaleString('pt-BR', {
-        style: 'currency',
-        currency: 'BRL'
-      })
     }
 
     onMounted(async () => {
