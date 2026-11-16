@@ -32,7 +32,7 @@
             </v-table>
           </v-card-text><v-card-actions><v-btn color="primary" @click="go('estoque')">Consultar estoque <v-icon icon="mdi-arrow-right" end /></v-btn></v-card-actions>
         </v-card>
-        <v-card v-if="data.movimentos || data.compras" variant="outlined" class="dashboard-section">
+        <v-card v-if="data.movimentos || data.compras || data.expedientes" variant="outlined" class="dashboard-section">
           <v-card-title>Pendências da filial</v-card-title><v-card-subtitle>Registros mais antigos primeiro em cada lista.</v-card-subtitle>
           <v-card-text>
             <template v-if="data.movimentos"><h3>Movimentos aguardando aprovação</h3>
@@ -54,10 +54,19 @@
               <p v-if="!data.compras.itens.length" class="dashboard-empty">Nenhuma ordem de compra em aberto.</p>
               <v-btn color="primary" variant="text" class="mt-2" @click="go('compras', { statusId: 1 })">Aguardando aprovação: {{ data.compras.pendentes }}</v-btn>
             </template>
+            <template v-if="data.expedientes"><h3 class="mt-4">Ordens de expediente</h3>
+              <button v-for="item in data.expedientes.itens" :key="`e${item.id}`" class="pending-card" :class="item.statusId === 1 ? 'metric-warning' : 'metric-primary'" type="button" @click="go('expedientes', { id: item.id })">
+                <span class="pending-card-icon"><v-icon icon="mdi-clipboard-text-outline" size="21" /></span>
+                <span class="pending-card-content"><strong>OE {{ item.codigo }}</strong><small>{{ item.statusId === 1 ? 'Criada' : 'Iniciada' }} em {{ date(item.statusId === 1 ? item.createdAt : item.aprovadoAt) }}</small><small v-if="item.statusId === 2">{{ item.secoesConferidas }} de {{ item.totalSecoes }} seções com prestação de contas concluída</small></span>
+                <v-icon class="pending-card-arrow" icon="mdi-chevron-right" size="20" />
+                <span class="pending-card-footer"><v-chip size="x-small" :color="item.statusId === 1 ? 'warning' : 'primary'" variant="tonal">{{ item.statusId === 1 ? 'Pendente' : 'Em andamento' }}</v-chip><span>{{ item.statusId === 1 ? 'Consultar solicitação' : item.totalSecoes > 0 && item.secoesConferidas === item.totalSecoes ? 'Aguardando fechamento da filial' : 'Acompanhar seções' }}</span></span>
+              </button>
+              <p v-if="!data.expedientes.itens.length" class="dashboard-empty">Nenhuma ordem de expediente aberta.</p>
+            </template>
           </v-card-text>
         </v-card>
       </div>
-      <v-alert v-if="!cards.length" type="info" variant="tonal">Bem-vindo! Seu perfil possui acesso à Home. Os indicadores serão exibidos conforme as permissões de estoque, movimentos e compras.</v-alert>
+      <v-alert v-if="!cards.length" type="info" variant="tonal">Bem-vindo! Seu perfil possui acesso à Home. Os indicadores serão exibidos conforme as permissões de estoque, movimentos, compras e expedientes.</v-alert>
       <p class="dashboard-updated">Atualizado em {{ date(data.atualizadoEm) }} · Dados da filial selecionada</p>
     </template>
   </section>
@@ -84,6 +93,9 @@ const cards = computed(() => {
     { label: 'Estoque em atenção', value: data.value.estoque.atencao, icon: 'mdi-alert-outline', tone: 'metric-warning', description: 'Planejar reposição', screen: 'estoque', context: { statusId: 2 } })
   if (data.value?.movimentos) result.push({ label: 'Movimentos pendentes', value: data.value.movimentos.pendentes, icon: 'mdi-clipboard-clock-outline', tone: 'metric-primary', description: 'Consultar movimentos', screen: 'movimentos', context: { status: 'Pendente' } })
   if (data.value?.compras) result.push({ label: 'Compras a receber', value: data.value.compras.aReceber, icon: 'mdi-package-variant-closed-check', tone: 'metric-info', description: 'Consultar recebimentos', screen: 'compras', context: { statusId: 2 } })
+  if (data.value?.expedientes) result.push(
+    { label: 'OEs pendentes', value: data.value.expedientes.pendentes, icon: 'mdi-clipboard-clock-outline', tone: 'metric-warning', description: 'Aguardando aprovação', screen: 'expedientes', context: { statusId: 1, id: data.value.expedientes.itens.find(x => x.statusId === 1)?.id } },
+    { label: 'Expediente em andamento', value: data.value.expedientes.emAndamento, icon: 'mdi-clipboard-text-outline', tone: 'metric-primary', description: 'Acompanhar seções', screen: 'expedientes', context: { statusId: 2, id: data.value.expedientes.itens.find(x => x.statusId === 2)?.id } })
   return result
 })
 const shortcuts = computed(() => {
@@ -91,6 +103,10 @@ const shortcuts = computed(() => {
   if (auth.hasScreenAccess(SCREEN_KEYS.CAD_MOVIMENTOS_ESTOQUE) && (auth.hasActionPermission(SCREEN_KEYS.CAD_MOVIMENTOS_ESTOQUE, 'Salvar') || auth.hasActionPermission(SCREEN_KEYS.CAD_MOVIMENTOS_ESTOQUE, 'Editar')))
     result.push({ label: 'Novo movimento', icon: 'mdi-plus', screen: 'movimentos', context: { criar: true } })
   if (auth.canApproveOC) result.push({ label: 'Nova ordem de compra', icon: 'mdi-cart-outline', screen: 'compras', context: { criar: true } })
+  if (data.value?.expedientes && (auth.hasScreenAccess(SCREEN_KEYS.CAD_OE) || auth.canApproveOE)) {
+    const aberta = data.value.expedientes.itens[0]
+    result.push({ label: aberta ? 'Consultar OE' : 'Nova ordem de expediente', icon: 'mdi-clipboard-text-outline', screen: 'expedientes', context: aberta ? { id: aberta.id } : { criar: true } })
+  }
   if (auth.hasScreenAccess(SCREEN_KEYS.CAD_ESTOQUE)) result.push({ label: 'Consultar estoque', icon: 'mdi-warehouse', screen: 'estoque', context: {} })
   return result
 })

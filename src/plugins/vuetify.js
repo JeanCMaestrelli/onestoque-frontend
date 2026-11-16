@@ -23,6 +23,9 @@ const lightTheme = {
 export default createVuetify({
   components,
   directives,
+  defaults: {
+    VSnackbar: { location: 'top' }
+  },
   theme: {
     defaultTheme: 'lightTheme',
     themes: { lightTheme }

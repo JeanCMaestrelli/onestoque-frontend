@@ -434,6 +434,7 @@ function formatScreenLabel(codTela) {
   if (!normalized) return 'Tela sem nome'
 
   if (normalized === 'HOME') return 'Home'
+  if (normalized === 'CAD_SECOES') return 'Cadastro de Seções'
   if (normalized.startsWith('CAD_')) {
     return normalized
       .replace('CAD_', 'Cadastro_')
@@ -449,6 +450,7 @@ function formatScreenLabel(codTela) {
 }
 
 const TELA_ID_BY_COD = Object.freeze({
+  CAD_SECOES: 17,
   HOME: 1,
   CAD_EMPRESA: 2,
   CAD_FILIAL: 3,
@@ -840,7 +842,6 @@ export default {
 
       loadingPermissoesSave.value = true
       try {
-        const nowIso = new Date().toISOString()
 
         for (const perm of permissoes.value) {
           const codTelaSanitizado = encodeURIComponent(clean(perm.codTela))
@@ -857,15 +858,10 @@ export default {
             telaId: telaIdSanitizado,
             idPerfil: perfilId,
             codTela: clean(perm.codTela),
-            tela: clean(perm.tela),
             ler: !!perm.ler,
             salvar: !!perm.salvar,
             editar: !!perm.editar,
             excluir: !!perm.excluir,
-            createdAt: perm.createdAt || nowIso,
-            createdBy: perm.createdBy || sessionUserId.value || null,
-            updatedAt: nowIso,
-            updatedBy: sessionUserId.value || null,
             isActive: !!perm.isActive,
             deleted: !!perm.deleted
           }

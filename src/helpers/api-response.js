@@ -49,11 +49,23 @@ export function ensureApiSuccess(payload, fallbackError = 'Operacao nao concluid
 export function extractApiErrorMessage(error, fallback = 'Erro inesperado.') {
   const responsePayload = error?.response?.data
 
+  if (typeof responsePayload === 'string' && responsePayload.trim() && !responsePayload.trim().startsWith('<')) {
+    return responsePayload.trim()
+  }
+
+  if (isObject(responsePayload?.errors)) {
+    const messages = Object.entries(responsePayload.errors).flatMap(([field, values]) => {
+      const errors = Array.isArray(values) ? values : [values]
+      return errors.filter(value => typeof value === 'string').map(value => `${field}: ${value}`)
+    })
+    if (messages.length) return messages.join(' ')
+  }
+
   if (isApiResponse(responsePayload)) {
     return getApiError(responsePayload) || fallback
   }
 
-  const responseMessage = responsePayload?.message || responsePayload?.error
+  const responseMessage = responsePayload?.message || responsePayload?.error || responsePayload?.title
   if (responseMessage) return String(responseMessage)
 
   if (error?.message) return String(error.message)

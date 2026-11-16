@@ -98,6 +98,8 @@
               <UnidadesMedidasForm @saved="onUnidadeMedidaSaved" />
             </v-card-text>
 
+            <v-card-text v-else-if="selectedMenu === 'Cadastro de Seções'" class="content-text"><SecoesForm /></v-card-text>
+            <v-card-text v-else-if="selectedMenu === 'Cadastro de Ordens de Expediente'" class="content-text"><OrdensExpedienteForm :initial-context="dashboardContext" /></v-card-text>
             <v-card-text v-else class="content-text">
               Modulo pronto para receber o formulario e a logica de {{ selectedMenu.toLowerCase() }}.
             </v-card-text>
@@ -117,6 +119,8 @@ import { computed, ref } from 'vue'
 import { useDisplay } from 'vuetify'
 import { useAuthStore } from '@/stores/auth'
 import HomeDashboard from '@/components/HomeDashboard.vue'
+import SecoesForm from '@/components/SecoesForm.vue'
+import OrdensExpedienteForm from '@/components/OrdensExpedienteForm.vue'
 import EmpresaForm from '@/components/EmpresaForm.vue'
 import FiliaisForm from '@/components/FiliaisForm.vue'
 import FornecedoresForm from '@/components/FornecedoresForm.vue'
@@ -136,6 +140,8 @@ export default {
   name: 'HomePage',
   components: {
     HomeDashboard,
+    SecoesForm,
+    OrdensExpedienteForm,
     EmpresaForm,
     FiliaisForm,
     FornecedoresForm,
@@ -165,13 +171,14 @@ export default {
       { label: 'Cadastro de Insumos do Fornecedor', screenKey: SCREEN_KEYS.CAD_INSUMOS_FORNECEDOR },
       { label: 'Cadastro de Unidade de Medida', screenKey: SCREEN_KEYS.CAD_UNIDADE_MEDIDA },
       { label: 'Cadastro de Ordens de Compras', screenKey: SCREEN_KEYS.CAD_OC },
+      { label: 'Cadastro de Seções', screenKey: SCREEN_KEYS.CAD_SECOES },
       { label: 'Cadastro de Ordens de Expediente', screenKey: SCREEN_KEYS.CAD_OE },
       { label: 'Cadastro de Perfis', screenKey: SCREEN_KEYS.CAD_PERMISSOES },
       { label: 'Cadastro de Usuarios', screenKey: SCREEN_KEYS.CAD_USUARIOS }
     ]
 
     const allowedMenuItems = computed(() => {
-      return menuItems.filter((item) => auth.hasScreenAccess(item.screenKey) || item.screenKey === SCREEN_KEYS.CAD_OC && auth.canApproveOC)
+      return menuItems.filter((item) => auth.hasScreenAccess(item.screenKey) || (item.screenKey === SCREEN_KEYS.CAD_OC && auth.canApproveOC) || (item.screenKey === SCREEN_KEYS.CAD_OE && auth.canApproveOE))
     })
 
     const storedMenu = localStorage.getItem(SELECTED_MENU_STORAGE_KEY)
@@ -183,7 +190,7 @@ export default {
 
     const dashboardContext = ref({})
     function navigateDashboard(context) {
-      const labels = { estoque: 'Cadastro de Estoque', movimentos: 'Cadastro de Movimentos de Estoque', compras: 'Cadastro de Ordens de Compras' }
+      const labels = { estoque: 'Cadastro de Estoque', movimentos: 'Cadastro de Movimentos de Estoque', compras: 'Cadastro de Ordens de Compras', expedientes: 'Cadastro de Ordens de Expediente' }
       const label = labels[context.screen]
       if (!allowedMenuItems.value.some(item => item.label === label)) return
       selectMenu(label)
